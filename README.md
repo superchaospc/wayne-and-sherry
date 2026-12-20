@@ -15,6 +15,8 @@
 
 同一集返修沿用已选参数。换旁白仍保留双人账号品牌。默认结尾是 **Done and dusted. Out of this world!**
 
+动态水印一律使用 **HitPaw Watermark Remover**，包括会移动的半透明文字和账号名。普通中文字幕根据底条和描边另选工具。
+
 ## 安装
 
 下载 [Release](https://github.com/superchaospc/wayne-and-sherry/releases/latest) 解压到同名目录，或在 macOS 上执行以下命令。已有同名安装时先核对原目录，保留个人设置。

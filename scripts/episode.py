@@ -12,6 +12,7 @@ def episode(options=None):
         "skill": "wayne-and-sherry",
         "brand": "Wayne & Sherry",
         "voice": args.voice,
+        "dynamic_watermark_tool": "Watermark Remover",
         "mirror": args.mirror,
         "clean_plate_filter": "hflip" if args.mirror else "null",
         "opening_subject": "Sherry and I" if args.voice == "wayne" else "Wayne and I",

@@ -16,6 +16,7 @@ class Workflow(unittest.TestCase):
             row = episode(options)
             self.assertEqual((row["voice"],row["mirror"]), (voice,mirror))
             self.assertEqual(row["clean_plate_filter"], "hflip" if mirror else "null")
+            self.assertEqual(row["dynamic_watermark_tool"], "Watermark Remover")
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
 
     def test_track_preserves_unmasked_pixels_and_orientation(self):

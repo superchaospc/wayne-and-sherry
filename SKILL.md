@@ -2,7 +2,7 @@
 name: wayne-and-sherry
 description: '用户明确指定 Wayne & Sherry、wayne&sherry 或 wayne-and-sherry 时，制作或返修 Chinese Home Cooking 英文竖屏菜谱视频、实拍海报和双人社媒文案。抖音未点名技能时先问，不能仅凭链接、题材或音色选用。'
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Wayne & Sherry · Chinese Home Cooking
@@ -25,7 +25,7 @@ metadata:
 ## 画面与声音
 
 1. 从分享链接取正确作品，核对作品 ID、实际菜品和源文件。保留原片，锁定剪辑、帧率、色彩与声音时间轴。去掉静态封面，以成品动态特写开场，保留关键动作和成品收尾。按实测原片时长，超过 180 秒剪到 178 秒，其余沿用自然时长，静态封面等必要剪点写入报告。
-2. 先取代表帧，量出移动水印轨迹和中文字幕位置。按[制作与验收](references/production.md)在 Mini 上使用 Codex 本机操作 HitPaw，按原像素回贴，先处理动态水印，再处理中文字幕。没有相应叠字就跳过该项。不得用裁画面、遮条或删掉动作掩盖残留。
+2. 先取代表帧，量出移动水印轨迹和中文字幕位置。按[制作与验收](references/production.md)在 Mini 上使用 Codex 本机操作 HitPaw，按原像素回贴，先处理动态水印，再处理中文字幕。**动态水印一律用 HitPaw Watermark Remover**，包括半透明纯文字、移动账号名和图标。跟踪后即使看起来静止，仍按动态水印处理。普通字幕另行判断，不把动态水印送入 Text Remover。没有相应叠字就跳过该项。不得用裁画面、遮条或删掉动作掩盖残留。
 3. **默认保留原方向。** 仅在用户要求镜像时，对修复好的无英文底片水平翻转一次。英文字幕、署名、封面排字都在此之后制作，始终正读。
 4. **默认 Sherry 独白。** 使用本机已授权的对应 ElevenLabs 音色，原速逐段独立合成，保留呼吸与首尾。开场可用 “Wayne and I are making …” 或按动作自然引入。用户指定 Wayne 配音时改为 “Sherry and I …”。两种声音都用双人视角。配料、克数、火候、时间按实拍核实。Sherry 的双关贴着动作，关键词前稍停、带笑放轻，然后自然接回菜谱。金额按用户的美元取整规则处理。
 5. 收尾分两段，先 **Done and dusted.** 再 **Out of this world!** 把第二句落在成品最诱人的瞬间。字幕分别为 `DONE AND DUSTED` 和 `OUT OF THIS WORLD`，尾帧仍显示第二句。之后不追加口号或回放。
