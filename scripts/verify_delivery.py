@@ -1,0 +1,244 @@
+"""Check a delivery directory against its subtitle timeline and SHA-256 manifest."""
+
+import argparse
+from fractions import Fraction
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+from continuous_subtitles import ass_events, parse_time
+
+
+def probe(path):
+    return json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams",
+                      "-show_format", "-of", "json", str(path.resolve())]))
+
+
+def stream(info, kind):
+    return next((s for s in info["streams"] if s["codec_type"] == kind), {})
+
+
+def duration(track):
+    if "duration_ts" in track:
+        return int(track["duration_ts"]) * Fraction(track["time_base"])
+    return Fraction(track["duration"])
+
+
+def decode(path):
+    result = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(path.resolve()),
+                             "-f", "null", "-"], stderr=subprocess.PIPE, text=True)
+    if result.returncode or result.stderr.strip():
+        raise ValueError("Decode failed: " + (result.stderr.strip() or str(result.returncode)))
+
+
+def inspect_video(path):
+    info = probe(path)
+    v, a = stream(info, "video"), stream(info, "audio")
+    if path.suffix.lower() != ".mp4" or "mp4" not in info["format"]["format_name"].split(","):
+        raise ValueError("Expected an MP4 container")
+    if not a or (v.get("width"), v.get("height"), v.get("sample_aspect_ratio")) != (1080, 1920, "1:1"):
+        raise ValueError("Expected 1080x1920 square pixels and a mixed audio stream")
+    if any(v.get(key) != "bt709" for key in ("color_space", "color_transfer", "color_primaries")):
+        raise ValueError("Missing BT.709 matrix, transfer or primaries")
+    vd, ad = duration(v), duration(a)
+    vs, ats = (Fraction(t["start_time"]) for t in (v, a))
+    if min(vd, ad, Fraction(v["avg_frame_rate"])) <= 0:
+        raise ValueError("Invalid stream duration or frame rate")
+    if max(abs(vd - ad), abs(vs - ats), abs((vs + vd) - (ats + ad))) >= Fraction(1, 20):
+        raise ValueError("Audio and video differ by at least 0.05 s")
+    decode(path)
+    return v, a
+
+
+def read_srt(srt):
+    blocks = re.split(r"\n\s*\n", srt.read_text(encoding="utf-8-sig").strip())
+    subtitles = []
+    for i, block in enumerate(blocks, 1):
+        lines = block.splitlines()
+        if len(lines) < 3 or lines[0].strip() != str(i):
+            raise ValueError(f"Invalid SRT block {i}")
+        edges = lines[1].split(" --> ")
+        if len(edges) != 2:
+            raise ValueError(f"Invalid SRT timing in block {i}")
+        subtitles.append((*[parse_time(t, srt=True) for t in edges], "\n".join(lines[2:]).strip()))
+    return subtitles
+
+
+def subtitles(ass, srt, seconds):
+    events = ass_events(ass, ingredients=False)
+    subtitles = read_srt(srt)
+    if events != subtitles:
+        raise ValueError("ASS and SRT timestamps or text differ")
+    if events[0][0] or any(a[1] != b[0] for a, b in zip(events, events[1:])):
+        raise ValueError("Subtitles must start at zero and meet at every boundary")
+    if not seconds * 1000 <= events[-1][1] <= seconds * 1000 + 20:
+        raise ValueError("Last subtitle must reach video end within centisecond padding")
+    details = {"cues": len(events), "last_end_ms": events[-1][1]}
+    groups = ass_events(ass, ingredients=True)
+    if groups:
+        if groups != read_srt(srt.with_name("ingredients.srt")):
+            raise ValueError("Ingredient ASS and SRT timings or text differ")
+        if groups[-1][1] > seconds * 1000 + 10 or any(
+                a[1] > b[0] for a, b in zip(groups, groups[1:])):
+            raise ValueError("Ingredient lists overlap or extend past the video")
+        details["ingredient_groups"] = len(groups)
+    return details
+
+
+def poster(path, size):
+    try:
+        from PIL import Image
+    except ImportError:
+        v = stream(probe(path), "video")
+        if v.get("codec_name") != "mjpeg" or (v.get("width"), v.get("height")) != size:
+            raise ValueError(f"Expected JPEG at {size[0]}x{size[1]}")
+        decode(path)
+    else:
+        with Image.open(path) as image:
+            if image.format != "JPEG" or image.size != size:
+                raise ValueError(f"Expected JPEG at {size[0]}x{size[1]}")
+            image.load()
+    return f"JPEG {size[0]}x{size[1]}"
+
+
+def copy_txt(path, required_tags=("#chinesefood", "#cooking", "#recipe")):
+    lines = path.read_text(encoding="utf-8-sig").rstrip().splitlines()
+    if not lines or not lines[0].strip():
+        raise ValueError("The first line must contain the episode title")
+    if len(lines) < 5 or lines[1].strip() or lines[-2].strip():
+        raise ValueError("Separate the title, body and final hashtag line with blank lines")
+    if not any(line.strip() for line in lines[2:-2]):
+        raise ValueError("Missing description body")
+    if re.search(r"(?i)\balone\b|#\w*alone", " ".join(lines)):
+        raise ValueError("Remove legacy single-person branding from social copy")
+    title = lines[0].strip()
+    if not re.search(r"(?i)wayne\s*(?:&|and)\s*sherry", title):
+        raise ValueError("Include Wayne & Sherry in the title")
+    tags = lines[-1].split()
+    missing = [t for t in required_tags if t not in tags]
+    if missing:
+        raise ValueError("Missing required social tags: " + " ".join(missing))
+    return {"file": path.name, "title": title, "tags": tags}
+
+
+def hashes(folder, manifest, required):
+    checked = set()
+    for line in manifest.read_text(encoding="utf-8-sig").splitlines():
+        if not line.strip():
+            continue
+        match = re.fullmatch(r"([\da-fA-F]{64}) [ *](.+)", line)
+        if not match:
+            raise ValueError("Malformed SHA-256 manifest entry")
+        name = Path(match[2])
+        path = (folder / name).resolve()
+        if name.is_absolute() or not path.is_relative_to(folder) or path in checked:
+            raise ValueError(f"Unsafe or repeated manifest entry: {name}")
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != match[1].lower():
+            raise ValueError(f"SHA-256 mismatch: {name}")
+        checked.add(path)
+    missing = {p.resolve() for p in required} - checked
+    if missing:
+        raise ValueError("Missing manifest entries: " + ", ".join(sorted(p.name for p in missing)))
+    return {"verified_files": len(checked)}
+
+
+def choose(folder, supplied, preferred, matches):
+    if supplied:
+        return folder / supplied
+    if (folder / preferred).is_file():
+        return folder / preferred
+    if len(matches) != 1:
+        raise ValueError(f"Specify the filename for {preferred} ({len(matches)} candidates)")
+    return matches[0]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, help="Delivery directory; overrides below are relative to it")
+    parser.add_argument("--video", help="Default final.mp4 or the sole MP4")
+    parser.add_argument("--ass", default="en_subtitles.ass")
+    parser.add_argument("--srt", default="en_subtitles.srt")
+    parser.add_argument("--poster-3x4", help="JPEG; auto-detected by 3x4 or 3-4 in its name")
+    parser.add_argument("--poster-9x16", help="JPEG; auto-detected by 9x16 or 9-16 in its name")
+    parser.add_argument("--copy-txt", help="Social copy TXT; auto-detected if 'Title and Description.txt' exists")
+    parser.add_argument("--manifest", help="Default SHA256SUMS.txt or SHA256SUMS")
+    parser.add_argument("--json", nargs="?", const="-", metavar="FILE", help="Write JSON (default stdout)")
+    args = parser.parse_args()
+    folder = args.directory.resolve()
+    report = {}
+
+    def check(name, operation):
+        try:
+            report[name] = {"pass": True, "details": operation()}
+        except (ValueError, RuntimeError, OSError, IndexError, KeyError, subprocess.SubprocessError) as exc:
+            report[name] = {"pass": False, "error": str(exc)}
+
+    required = [folder / args.ass, folder / args.srt]
+    seconds = None
+
+    def video_check():
+        nonlocal seconds
+        path = choose(folder, args.video, "final.mp4", list(folder.glob("*.mp4")))
+        required.append(path)
+        v, a = inspect_video(path)
+        seconds = duration(v)
+        return {"file": path.name, "video_seconds": float(seconds), "audio_seconds": float(duration(a)),
+                "fps": v["avg_frame_rate"], "dimensions": "1080x1920", "decode_errors": 0}
+
+    check("video", video_check)
+
+    def caption_check():
+        if seconds is None:
+            raise ValueError("Video duration unavailable for subtitle check")
+        details = subtitles(required[0], required[1], seconds)
+        if "ingredient_groups" in details:
+            required.append(required[1].with_name("ingredients.srt"))
+        elif (folder / "ingredients.srt").exists():
+            raise ValueError("ingredients.srt present without an Ingredients layer")
+        return details
+
+    check("subtitles", caption_check)
+    files = list(folder.glob("*"))
+    covers = []
+    for ratio, override, size in [("3x4", args.poster_3x4, (720, 960)), ("9x16", args.poster_9x16, (720, 1280))]:
+        pattern = ratio.replace("x", "[x×_-]")
+        candidates = [p for p in files if re.search(pattern, p.stem, re.I)
+                      and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")]
+        covers.append((ratio, override, size, candidates))
+    for ratio, override, size, candidates in covers:
+        def cover_check():
+            path = choose(folder, override, f"poster-{ratio}.jpg", candidates)
+            required.append(path)
+            return poster(path, size)
+        check("poster_" + ratio, cover_check)
+    copy_path = folder / (args.copy_txt or "Title and Description.txt")
+    required.append(copy_path)
+    check("social_copy", lambda: copy_txt(copy_path))
+    manifest = folder / (args.manifest or ("SHA256SUMS" if (folder / "SHA256SUMS").is_file()
+                                          and not (folder / "SHA256SUMS.txt").is_file() else "SHA256SUMS.txt"))
+    check("sha256", lambda: hashes(folder, manifest, required))
+    ok = all(row["pass"] for row in report.values())
+    output = json.dumps({"pass": ok, "checks": report}, indent=2, ensure_ascii=False)
+    for name, row in report.items():
+        print(f"{'OK' if row['pass'] else 'FAIL'}  {name}  {row.get('details', row.get('error'))}",
+              file=sys.stderr if args.json == "-" else sys.stdout)
+    if args.json == "-":
+        print(output)
+    elif args.json:
+        target = Path(args.json)
+        if target.resolve() in {p.resolve() for p in required + [manifest, copy_path]}:
+            parser.exit(1, "Report filename collides with an input\n")
+        target.write_text(output + "\n", encoding="utf-8")
+    return int(not ok)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

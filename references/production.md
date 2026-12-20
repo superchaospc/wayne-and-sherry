@@ -1,0 +1,91 @@
+# 单集制作和验收
+
+从技能根目录运行以下示例。用独立工作区保存媒体、版次记录、参数和服务回执。示例取自 30 fps 竖屏项目，替换为本集实测值。Python 脚本不会登录第三方服务或提交付费任务。
+
+## 锁片和分工
+
+1. 先运行 `mkdir -p work`，在工作区建立 `episode.json`。运行 `python scripts/episode.py > work/episode.json`。仅当用户要求时追加 `--voice wayne` 或 `--mirror`。另记来源作品号、源 SHA-256、入出帧、有效时长、帧率、色彩矩阵、各层文字位置及用户的明确覆盖项。选定的技能名和选项要随工单交给执行机。
+2. 有双机设置时，优先通过 Mac mini 上的 Codex 在 Mini 本机操作 HitPaw。不要在 MacBook 打开屏幕共享。先核查原片、Mini 上的现有作业和回执，防止并发重复提交。不得把用户的本机授权、密钥、音色 ID 或设备标识写入版本库。
+3. 实测源时间戳。不要用假定帧率给变帧率片强制编号。下面的区域脚本仅用于已锁定、逐帧对齐的 CFR、8 位 YUV420P 底片。保留有效动作和真实厨房声，避免把片头静帧误判为第一段动作。审片记录任何剪点。
+
+## 移动水印和中文字幕
+
+- 只处理有权编辑的素材。查首、中、末帧和各转场，区分叠加文字、实物印刷、透明水印、底框及第二块配料字幕。文字、阴影和描边优先用 Text Remover。有底条或图案时优先用 Watermark Remover，紧框完整底条。互不相容的区域不要强行拼成同一模式。
+- 在原方向建立逐帧坐标。选几处清晰水印作为锚点，用高通灰度模板在预测点附近搜索，叠加轨迹预览。跳变、遮挡、淡入淡出、末尾停帧须回看原帧重新定位，不能盲目外推。位置跳变处重建锚点。确保不漏最后几帧。字幕测量包含描边和阴影，记录实际出现区间。
+- 可直接在原画面作业。若两个区域相隔很远且适合同一工具，可用下述方式逐帧原尺寸拼接，减少无关像素。检查抽帧与本地运动预览。核对实际报价、余额和当前授权，只对获准任务提交一次，保存回执。没有付费授权时先报实际费用。不要拆单、默认提交付费样片、重复提交、自动充值或自动串跑两种模式。中断后先找回已有输出。
+
+### 可选的原像素拼接与回贴
+
+`regions.py` 使用逐帧 JSONL 地图。帧号从 0 开始，每帧一行。示例一行包含跟踪水印和固定字幕两项。x、y 为原片左上角，w、h 为原像素尺寸，u、v 为拼接图左上角。全部坐标和尺寸向外取偶数，两个拼接槽不能重叠。无文字时 regions 可为空数组。拼接不需要 mask，回贴时提供与各自裁片同大小的灰度 PNG，路径相对地图。黑色保留原像素，白色替换，灰色羽化。
+
+```json
+{"frame":0,"regions":[{"x":570,"y":860,"w":300,"h":180,"u":760,"v":0,"mask":"m/w0.png"},{"x":160,"y":248,"w":740,"h":352,"u":0,"v":0,"mask":"m/s0.png"}]}
+```
+
+以下示例假设源片为 BT.709 限幅、1080×1920、30 fps，处理条为 1080×352。先检查工作盘空间。所有中间文件留在 work，原音频单独保留。
+
+```bash
+set -euo pipefail
+decode() {
+  ffmpeg -nostdin -v error -xerror -i "$1" -map 0:v:0 -fps_mode passthrough -pix_fmt yuv420p -f rawvideo -
+}
+encode() {
+  ffmpeg -nostdin -v error -f rawvideo -s "$1" -framerate 30 -pix_fmt yuv420p \
+    -color_range tv -colorspace bt709 -color_trc bt709 -color_primaries bt709 -i - \
+    -vf "$2" -c:v libx264 -qp 0 -preset ultrafast -color_range tv -colorspace bt709 \
+    -color_trc bt709 -color_primaries bt709 -n "$3"
+}
+decode work/locked.mp4 | python scripts/regions.py work/map.jsonl | encode 1080x352 null work/packed.mp4
+```
+
+取回 HitPaw 结果后核查尺寸、时间戳、帧序、帧数及是否存在首尾重复。对照原片使用实际字形、描边和局部差异生成蒙版，排除背景运动及压缩噪声。回贴按地图顺序执行。返回区域若有残笔，只在对应帧的笔画区域做本地小范围修补并复核。不允许用整条模糊遮挡。以下从原方向重建，镜像选择仅在这一步应用一次。
+
+```bash
+decode work/returned.mp4 > work/returned.yuv
+orientation=$(python -c 'import json; print(json.load(open("work/episode.json"))["clean_plate_filter"])')
+decode work/locked.mp4 | python scripts/regions.py work/map.jsonl --restore work/returned.yuv | encode 1080x1920 "$orientation" work/plate.mp4
+```
+
+回贴前后逐帧比对修复区外的样本，镜像时先反向对齐。重点检查手、锅沿、擀面杖经过遮罩时的纹理、抖动、接缝和拖影。仅极短且修复会损伤运动的残留可记录时间和帧号交给用户，持续残字要返修。
+
+## 独白和字幕
+
+使用当前机器的私有音色映射和授权。按每个独立时间段合成原速音频，缓存键包括音色、模型、原文和设置，禁止把整段相接的读音硬切。对照实测波形和发音时间戳安排气口，时长紧先精简词句。原片无人声处保留原声，有人声处只处理人声，再叠加旁白和低音量配乐。根据实物接触时刻补足缺失的声响，原声清楚处不重复。把最终混音预编码为与画面等长的 AAC。
+
+在 work/cues.json 写入实际起音秒数，第一条从零开始，最后一条延续至尾帧。下面是一个仅含收尾的示例。中心位置每集实测，水平镜像后按最终位置计算 x，字幕本身正读。
+
+```json
+{"video_duration":4.4,"cx":540,"cy":423,"fontsize":70,"cues":[{"start":0,"text":"Done and dusted."},{"start":2.2,"text":"Out of this world!"}]}
+```
+
+若左上另有配料表，设置 fps、ingredient_x、下方口播 cy 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。
+
+```bash
+mkdir -p work/final
+python scripts/continuous_subtitles.py build work/cues.json --out-dir work/final
+python scripts/render_final.py work/plate.mp4 work/final/en_subtitles.ass assets/wayne-and-sherry.png work/final/final.mp4 --audio work/mix.m4a
+python scripts/continuous_subtitles.py verify work/plate.mp4 work/final/final.mp4 work/final/en_subtitles.ass --band 1 282 1078 559
+python scripts/covers.py work/still.png work/art --preview
+cp work/art/Cover-3x4.jpg work/art/Cover-9x16.jpg work/final/
+```
+
+按本集文字包围框调整 --band。用全片转写检查残声，再从最终 MP4 逐句复听首末词和两侧停顿，与独立录音核对。检查中英文位置、字幕切换、无空帧、无重叠、无文字截断。检查封面 3:4 上下各裁 48 像素和 9:16 的 2:3 居中裁切。预览图不放进交付包。
+
+## 发布文案和验收
+
+`Title and Description.txt` 使用 UTF-8，标题、正文和标签各用空行隔开。例如
+
+> Flaky Chinese Sugar Cakes in a Skillet | Wayne & Sherry
+>
+> We roll two doughs together to get those golden spirals, then tuck sesame and sugar into the center. Turn the sound up when we break one open!
+>
+> #chinesefood #cooking #recipe
+
+加入验收报告，记录关键剪点、音色、方向、修复记录、实际费用、帧数、音画时长和需说明的瑕疵。目录仅放定稿文件。按当地交付约定命名 MP4，若有多个版本分开验收。
+
+```bash
+(cd work/final && shasum -a 256 ./*.mp4 ./*.jpg ./*.srt ./*.ass "Title and Description.txt" 验收报告.txt > SHA256SUMS.txt)
+python scripts/verify_delivery.py work/final --json work/report.json
+```
+
+双机工作流按两台设备本地配置确认移动盘真实挂载与卷标识，分别复制同一份定稿目录。逐盘执行 `shasum -a 256 -c SHA256SUMS.txt` 并比对清单本身。若缺盘，如实标明待同步的设备，不回落到系统盘。交付时给出路径与验收结果。

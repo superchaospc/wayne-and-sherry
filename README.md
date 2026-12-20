@@ -1,0 +1,52 @@
+# Wayne & Sherry · Chinese Home Cooking
+
+为 **Wayne & Sherry** 双人账号制作英文家常菜短片的 Codex / Antigravity 技能。它把动态文字清理、英文配音、原位字幕、实拍封面和交付校验放在同一套流程里。可以只改封面或文案，也可以制作整条视频。
+
+## 怎么用
+
+| 你说的话 | 结果 |
+|---|---|
+| 用 wayne&sherry 做这条抖音 | Sherry 配音，保留原方向 |
+| 用 wayne&sherry，镜像 | Sherry 配音，水平翻转一次 |
+| 用 wayne&sherry，换 Wayne 配音 | Wayne 配音，保留原方向 |
+| 用 wayne&sherry，Wayne 配音并镜像 | Wayne 配音，水平翻转一次 |
+| 用 waynecookalone | 交给独立的 [Wayne Cook Alone](https://github.com/superchaospc/cook-alone-douyin-short) 流程 |
+| 只发一条新的抖音链接 | 先问用哪个技能，等用户选择 |
+
+同一集返修沿用已选参数。换旁白仍保留双人账号品牌。默认结尾是 **Done and dusted. Out of this world!**
+
+## 安装
+
+下载 [Release](https://github.com/superchaospc/wayne-and-sherry/releases/latest) 解压到同名目录，或在 macOS 上执行以下命令。已有同名安装时先核对原目录，保留个人设置。
+
+```bash
+mkdir -p ~/Projects ~/.codex/skills ~/.gemini/config/skills
+git clone https://github.com/superchaospc/wayne-and-sherry.git ~/Projects/wayne-and-sherry
+cd ~/Projects/wayne-and-sherry
+ln -s "$PWD" ~/.codex/skills/wayne-and-sherry
+ln -s "$PWD" ~/.gemini/config/skills/wayne-and-sherry
+```
+
+将[抖音选择规则](references/douyin-routing.md)合并到 Codex 的 `~/.codex/AGENTS.md` 和 Antigravity 的 `~/.gemini/GEMINI.md`，让它优先于旧的自动分流。重新打开会话即可用 `$wayne-and-sherry` 点名。单独安装技能不会改写其他技能或全局设置。
+
+## 运行与测试
+
+需要 Python 3.10+、NumPy、Pillow 和带 libass、libx264 的 FFmpeg / ffprobe。字幕默认使用 Arial，双区配料表使用 Arial Narrow。HitPaw、已授权音色、音乐与原视频由使用者自行配置。仓库不含这些私有资源，也不会自动付费、上传视频或发帖。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python scripts/episode.py
+python scripts/episode.py --voice wayne --mirror
+```
+
+- [SKILL.md](SKILL.md) 给出创作规则及两种旁白的开场方式。
+- [制作与验收](references/production.md) 包含逐帧区域地图、HitPaw 回贴、字幕 JSON、渲染和文件验收命令。追踪、蒙版、配音及听审需要结合每集真实素材完成。
+- `scripts/covers.py` 使用直立 Anton 排版，输出两张实拍封面和可选裁切预览。视频底部署名使用 Caveat Brush。
+- `scripts/verify_delivery.py` 核对成片解码、音画时长、字幕、封面、双人文案及 SHA-256 清单。
+
+## 许可
+
+代码采用 [MIT](LICENSE)。部分渲染、字幕、封面及验收代码改编自同作者的 [cook-alone-douyin-short](https://github.com/superchaospc/cook-alone-douyin-short)。Anton 和 Caveat Brush 分别遵循随附的 [Anton OFL](assets/Anton-OFL.txt) 和 [Caveat Brush OFL](assets/CaveatBrush-OFL.txt)。

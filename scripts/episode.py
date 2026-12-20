@@ -1,0 +1,23 @@
+"""Create a fresh work order without calling a paid service or editing media."""
+import argparse
+import json
+
+
+def episode(options=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--voice", choices=("sherry", "wayne"), default="sherry")
+    parser.add_argument("--mirror", action="store_true", help="Explicit request to flip the clean plate once")
+    args = parser.parse_args(options)
+    return {
+        "skill": "wayne-and-sherry",
+        "brand": "Wayne & Sherry",
+        "voice": args.voice,
+        "mirror": args.mirror,
+        "clean_plate_filter": "hflip" if args.mirror else "null",
+        "opening_subject": "Sherry and I" if args.voice == "wayne" else "Wayne and I",
+        "ending": ["Done and dusted.", "Out of this world!"],
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps(episode(), indent=2))
