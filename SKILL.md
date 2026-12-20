@@ -2,7 +2,7 @@
 name: wayne-and-sherry
 description: '用户明确指定 Wayne & Sherry、wayne&sherry 或 wayne-and-sherry 时，制作或返修 Chinese Home Cooking 英文竖屏菜谱视频、实拍海报和双人社媒文案。抖音未点名技能时先问，不能仅凭链接、题材或音色选用。'
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # Wayne & Sherry · Chinese Home Cooking
@@ -33,7 +33,7 @@ metadata:
 
 ## 字幕、封面与交付
 
-- 1080×1920 原速竖屏。字幕贴原中文的实测位置，粗白字、深描边，按实际读音换行，首尾连续，大写，句末无句号，克数如 300g。双区片另排左上左对齐配料。底部署名 `Wayne & Sherry`，Caveat Brush 半透明白色。
+- 1080×1920 原速竖屏。字幕贴原中文的实测位置，粗白字、深描边，按实际读音换行，首尾连续，大写，句末无句号，克数如 300g。双区片另排左上左对齐配料。底部署名固定为 `Wayne & Sherry | Chinese Home Cooking`，单行横排，底部居中。1080 像素宽时用 31 像素 Caveat Brush，50% 半透明白色，整行可见文字约占画宽 40%。
 - 从当前方向的干净底片选择实拍，轻修食物光线与质感。保留物体、食材和构图。无动漫、无人物插画、无斜体。直立 Anton 首行 `WAYNE & SHERRY`，按选定参考图 WAYNE & 米白、SHERRY 暖黄。第二行 `CHINESE HOME COOKING` 两侧细线。检查两版缩略图裁切。
 - 英文标题写具体菜名和 Wayne & Sherry。简介用 we / our，给出一处本集有趣的动作或口感，彻底去掉旧单人叙事和标签。末行 `#chinesefood #cooking #recipe`。不自动发帖。
 - 用[制作与验收](references/production.md)里的命令生成成片、字幕、海报和 SHA-256 清单，验收后按本机交付设置双盘核验。仅返修某一项时保留其他已确认内容。

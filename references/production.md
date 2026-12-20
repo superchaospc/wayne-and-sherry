@@ -60,7 +60,7 @@ decode work/locked.mp4 | python scripts/regions.py work/map.jsonl --restore work
 {"video_duration":4.4,"cx":540,"cy":423,"fontsize":70,"cues":[{"start":0,"text":"Done and dusted."},{"start":2.2,"text":"Out of this world!"}]}
 ```
 
-若左上另有配料表，设置 fps、ingredient_x、下方口播 cy 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。
+若左上另有配料表，设置 fps、ingredient_x、下方口播 cy 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名使用 `Wayne & Sherry | Chinese Home Cooking`，保留竖线两侧的空格。使用随附透明 PNG，或运行 `python scripts/make_watermark.py` 重新生成。脚本在 2 倍分辨率使用 62 像素，成片为 31 像素，维持原生尺寸。单行居中，默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。
 
 ```bash
 mkdir -p work/final

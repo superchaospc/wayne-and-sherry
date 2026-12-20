@@ -38,12 +38,12 @@ def watermark(text, font_path, size, opacity, shadow_alpha):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--text", default="Wayne & Sherry", help="Single line of lettering")
+    parser.add_argument("--text", default="Wayne & Sherry | Chinese Home Cooking", help="Single line of lettering")
     parser.add_argument("--font", type=Path, default=ASSETS / "CaveatBrush-Regular.ttf",
                         help="TrueType font (default: bundled Caveat Brush)")
     parser.add_argument("--output", type=Path, default=ASSETS / "wayne-and-sherry.png",
                         help="Output PNG (default: bundled watermark path)")
-    parser.add_argument("--size", type=int, default=88, help="Font size at 2x scale (default: 88)")
+    parser.add_argument("--size", type=int, default=62, help="Font size at 2x scale (62 renders at 31 px)")
     parser.add_argument("--opacity", type=float, default=0.5, help="White lettering opacity, 0 to 1")
     parser.add_argument("--shadow-alpha", type=int, default=90, help="Shadow alpha, 0 to 255 (default: 90)")
     args = parser.parse_args()

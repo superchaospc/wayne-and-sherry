@@ -38,6 +38,26 @@ class Workflow(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     convert(src, (8,4), (4,2), [r,r], root)
 
+    def test_signature(self):
+        import subprocess
+        root = Path(__file__).resolve().parents[1]
+        row = episode([])
+        self.assertEqual(row["brand"], "Wayne & Sherry")
+        self.assertEqual(row["watermark_text"], "Wayne & Sherry | Chinese Home Cooking")
+        self.assertEqual(row["watermark_font_px"], 31)
+        with TemporaryDirectory() as folder:
+            output = Path(folder) / "signature.png"
+            subprocess.run([sys.executable, str(root/"scripts/make_watermark.py"),
+                            "--text", row["watermark_text"], "--size", str(2*row["watermark_font_px"]),
+                            "--output", str(output)], check=True)
+            with Image.open(root/"assets/wayne-and-sherry.png") as logo, Image.open(output) as rebuilt:
+                self.assertEqual(logo.mode, "RGBA")
+                self.assertLess(logo.width, 1080 * 0.45)
+                self.assertLess(abs(logo.width - rebuilt.width), 4)
+                self.assertLess(abs(logo.height - rebuilt.height), 4)
+                ink = logo.getchannel("A").point(lambda a: 255 if a >= 90 else 0).getbbox()
+                self.assertTrue(400 <= ink[2] - ink[0] <= 455)
+
     def test_copy(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "copy.txt"

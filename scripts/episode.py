@@ -11,6 +11,8 @@ def episode(options=None):
     return {
         "skill": "wayne-and-sherry",
         "brand": "Wayne & Sherry",
+        "watermark_text": "Wayne & Sherry | Chinese Home Cooking",
+        "watermark_font_px": 31,
         "voice": args.voice,
         "dynamic_watermark_tool": "Watermark Remover",
         "mirror": args.mirror,
