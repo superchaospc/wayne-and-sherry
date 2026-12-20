@@ -15,6 +15,8 @@
 
 同一集返修沿用已选参数。换旁白仍保留双人账号品牌。默认结尾是 **Done and dusted. Out of this world!**
 
+所有新做菜视频默认用同一首 ElevenLabs 纯音乐 **Wok and Roll**。两种旁白、所有片长都沿用这首。片长超过 80 秒时按节拍循环。制作机从 `~/Music/Wayne Cooking/Wok and Roll.mp3` 读取已授权的私有母带，公开下载包不含音频。另选音乐可加 `--music 路径`，不加配乐可用 `--no-music`。
+
 动态水印一律使用 **HitPaw Watermark Remover**，包括会移动的半透明文字和账号名。普通中文字幕根据底条和描边另选工具。
 
 ## 安装

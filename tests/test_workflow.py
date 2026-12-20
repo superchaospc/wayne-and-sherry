@@ -16,8 +16,22 @@ class Workflow(unittest.TestCase):
             row = episode(options)
             self.assertEqual((row["voice"],row["mirror"]), (voice,mirror))
             self.assertEqual(row["clean_plate_filter"], "hflip" if mirror else "null")
+            self.assertEqual(row["music"], "~/Music/Wayne Cooking/Wok and Roll.mp3")
             self.assertEqual(row["dynamic_watermark_tool"], "Watermark Remover")
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
+
+    def test_music_overrides(self):
+        self.assertIsNone(episode(["--no-music"])["music"])
+        self.assertEqual(episode(["--music", "custom.wav"])["music"], "custom.wav")
+        self.assertTrue(episode([])["music"].endswith("Wok and Roll.mp3"))
+
+    def test_music_length(self):
+        from prepare_music import filters
+        for seconds in (15.5, 80, 178, 180, 241):
+            self.assertIn(f"atrim=end_sample={round(seconds * 48000)},", filters(seconds))
+        for seconds in (0, -1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                filters(seconds)
 
     def test_track_preserves_unmasked_pixels_and_orientation(self):
         with TemporaryDirectory() as folder:

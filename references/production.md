@@ -50,6 +50,19 @@ decode work/locked.mp4 | python scripts/regions.py work/map.jsonl --restore work
 
 回贴前后逐帧比对修复区外的样本，镜像时先反向对齐。重点检查手、锅沿、擀面杖经过遮罩时的纹理、抖动、接缝和拖影。仅极短且修复会损伤运动的残留可记录时间和帧号交给用户，持续残字要返修。
 
+## 固定配乐
+
+本技能的所有新菜谱都用 **Wok and Roll**。无论选 Sherry 或 Wayne，工单的 `music` 默认指向 `~/Music/Wayne Cooking/Wok and Roll.mp3`。只有用户指定换曲或无配乐时才给工单加 `--music "路径"` 或 `--no-music`，此时跳过下方默认脚本。返修旧集只改指定范围。
+
+从锁片读取实际时长。以下命令使用本机已有母带，不联网。脚本核对 SHA-256，去掉 MP3 编码留白，以 96 BPM、每轮 32 小节循环，按实际片长截取并淡出，输出 48 kHz 立体声浮点 WAV。母带缺失或校验失败时优先取回另一台制作机的同一文件，不改用其他系列音乐或重新生成。
+
+```bash
+seconds=$(ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0 work/locked.mp4)
+python scripts/prepare_music.py "$seconds" work/music.wav
+```
+
+输出是降低 16 dB 的独立音乐轨。按旁白和厨房声调整相对音量，轻声配料、酥脆声和结尾两句话要清楚。长片复听每隔 80 秒的衔接，报告里记录曲名和任何当集改动。
+
 ## 独白和字幕
 
 使用当前机器的私有音色映射和授权。按每个独立时间段合成原速音频，缓存键包括音色、模型、原文和设置，禁止把整段相接的读音硬切。对照实测波形和发音时间戳安排气口，时长紧先精简词句。原片无人声处保留原声，有人声处只处理人声，再叠加旁白和低音量配乐。根据实物接触时刻补足缺失的声响，原声清楚处不重复。把最终混音预编码为与画面等长的 AAC。
