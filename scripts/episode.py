@@ -3,10 +3,29 @@ import argparse
 import json
 
 from prepare_music import MASTER
+from branding import COVER_SUBTITLE, WATERMARK
 
 CHALLENGER = {"sherry": "Wayne", "wayne": "Sherry"}
 HAND_VOICE = {"female": "sherry", "male": "wayne", "unclear": "sherry"}
 ENDING = ("Done and dusted.", "Out of this world!")
+
+
+HUMOR_STYLE = {
+    "sherry": ("Tease with a smile. Pause briefly before the key word, soften your voice, "
+               "then return to the recipe. Name Wayne only in the opening."),
+    "wayne": ("Keep a straight face. Explain the technique, pause for the action, then land "
+              "a short, self-deprecating punchline in a deadpan voice."),
+}
+
+
+def humor_brief(voice):
+    if voice is None:
+        return None
+    return ("By default, write an original, lightly risqué double entendre for this footage. "
+            "Let a real cooking action reveal the joke after the challenge and before the fixed ending. "
+            "Keep quantities and steps clear. Rewrite the joke and delivery when the narrator changes. "
+            "Time captions to the spoken words without revealing the punchline early. "
+            + HUMOR_STYLE[voice])
 
 
 def opening_prefix(voice):
@@ -43,7 +62,8 @@ def episode(options=None):
     return {
         "skill": "wayne-and-sherry",
         "brand": "Wayne & Sherry",
-        "watermark_text": "Wayne & Sherry | Chinese Home Cooking",
+        "watermark_text": WATERMARK,
+        "cover_subtitle": COVER_SUBTITLE,
         "watermark_font_px": 31,
         "voice": voice,
         "voice_source": reason,
@@ -54,6 +74,7 @@ def episode(options=None):
         "opening_subject": CHALLENGER.get(voice),
         "opening_prefix": opening_prefix(voice) if voice else None,
         "opening_brief": brief,
+        "humor_brief": humor_brief(voice),
         "description_brief": description,
         "ending": list(ENDING),
     }

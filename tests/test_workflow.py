@@ -35,6 +35,19 @@ class Workflow(unittest.TestCase):
                           row["description_brief"])
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
 
+    def test_humor_follows_the_actual_narrator(self):
+        self.assertIsNone(episode([])["humor_brief"])
+        for voice, hands, style in [("sherry", "female", "with a smile"),
+                                    ("wayne", "male", "deadpan")]:
+            direction = episode(["--voice", voice])["humor_brief"]
+            self.assertIn("double entendre", direction)
+            self.assertIn("real cooking action", direction)
+            self.assertIn(style, direction)
+            self.assertEqual(episode(["--hands", hands])["humor_brief"], direction)
+            other = "male" if hands == "female" else "female"
+            self.assertEqual(episode(["--voice", voice, "--hands", other])["humor_brief"], direction)
+        self.assertIn("only in the opening", episode(["--hands", "unclear"])["humor_brief"])
+
     def test_voice_review(self):
         pending = episode(["--mirror"])
         self.assertIsNone(pending["voice"])
@@ -155,17 +168,30 @@ class Workflow(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     convert(src, (8,4), (4,2), [r,r], root)
 
+    def test_cover_branding(self):
+        from covers import poster
+        from PIL import ImageDraw
+        from unittest.mock import patch
+        for voice, height in (("wayne", 1920), ("sherry", 1440)):
+            row = episode(["--voice", voice])
+            self.assertEqual(row["cover_subtitle"], "CHINESE COOKING CHALLENGE")
+            with patch.object(ImageDraw.ImageDraw, "text") as text:
+                cover = poster(Image.new("RGB", (1080, 1920)), height, .5)
+            self.assertEqual(cover.size, (720, height * 2 // 3))
+            parts = [call.args[1] for call in text.call_args_list]
+            self.assertEqual(parts[:2], ["WAYNE &", "SHERRY"])
+            self.assertEqual("".join(parts[2:]), row["cover_subtitle"])
+
     def test_signature(self):
         import subprocess
         root = Path(__file__).resolve().parents[1]
         row = episode([])
         self.assertEqual(row["brand"], "Wayne & Sherry")
-        self.assertEqual(row["watermark_text"], "Wayne & Sherry | Chinese Home Cooking")
+        self.assertEqual(row["watermark_text"], "Wayne & Sherry Cooking Challenge")
         self.assertEqual(row["watermark_font_px"], 31)
         with TemporaryDirectory() as folder:
             output = Path(folder) / "signature.png"
             subprocess.run([sys.executable, str(root/"scripts/make_watermark.py"),
-                            "--text", row["watermark_text"], "--size", str(2*row["watermark_font_px"]),
                             "--output", str(output)], check=True)
             with Image.open(root/"assets/wayne-and-sherry.png") as logo, Image.open(output) as rebuilt:
                 self.assertEqual(logo.mode, "RGBA")
@@ -173,7 +199,7 @@ class Workflow(unittest.TestCase):
                 self.assertLess(abs(logo.width - rebuilt.width), 4)
                 self.assertLess(abs(logo.height - rebuilt.height), 4)
                 ink = logo.getchannel("A").point(lambda a: 255 if a >= 90 else 0).getbbox()
-                self.assertTrue(400 <= ink[2] - ink[0] <= 455)
+                self.assertTrue(365 <= ink[2] - ink[0] <= 389)
 
     def test_copy(self):
         with TemporaryDirectory() as folder:

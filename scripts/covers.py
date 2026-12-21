@@ -10,6 +10,8 @@ import tempfile
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from branding import COVER_SUBTITLE
+
 FONT = Path(__file__).resolve().parents[1] / "assets" / "Anton-Regular.ttf"
 COVER_NAMES = ("Cover-3x4.jpg", "Cover-9x16.jpg")
 
@@ -31,7 +33,7 @@ def poster(frame, height, center):
     draw.text((x,top),"WAYNE &",font=title,fill=cream,anchor="lt")
     draw.text((x+title.getlength("WAYNE & "),top),"SHERRY",font=title,fill=yellow,anchor="lt")
     sub=ImageFont.truetype(str(FONT),55)
-    text,tracking="CHINESE HOME COOKING",6.2
+    text,tracking=COVER_SUBTITLE,4.0
     line_width=sum(sub.getlength(c) for c in text)+tracking*(len(text)-1)
     start=(width-line_width)/2
     pen=start

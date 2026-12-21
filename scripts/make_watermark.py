@@ -6,6 +6,8 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+from branding import WATERMARK
+
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 SCALE = 2
 
@@ -38,7 +40,7 @@ def watermark(text, font_path, size, opacity, shadow_alpha):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--text", default="Wayne & Sherry | Chinese Home Cooking", help="Single line of lettering")
+    parser.add_argument("--text", default=WATERMARK, help="Single line of lettering")
     parser.add_argument("--font", type=Path, default=ASSETS / "CaveatBrush-Regular.ttf",
                         help="TrueType font (default: bundled Caveat Brush)")
     parser.add_argument("--output", type=Path, default=ASSETS / "wayne-and-sherry.png",

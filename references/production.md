@@ -102,7 +102,7 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 ]}
 ```
 
-若左上另有配料表，设置 fps、ingredient_x、下方口播 cy 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名使用 `Wayne & Sherry | Chinese Home Cooking`，保留竖线两侧的空格。使用随附透明 PNG，或运行 `python scripts/make_watermark.py` 重新生成。脚本在 2 倍分辨率使用 62 像素，成片为 31 像素，维持原生尺寸。单行居中，默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。
+若左上另有配料表，设置 fps、ingredient_x、下方口播 cy 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名使用 `Wayne & Sherry Cooking Challenge`，不加竖线。两种比例海报第一行均为 `WAYNE & SHERRY`，第二行均为 `CHINESE COOKING CHALLENGE`，保留两侧细线。使用随附透明 PNG，或运行 `python scripts/make_watermark.py` 重新生成。脚本在 2 倍分辨率使用 62 像素，成片为 31 像素，维持原生尺寸。单行居中，默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。
 
 ```bash
 mkdir -p work/final
@@ -114,6 +114,24 @@ cp work/art/Cover-3x4.jpg work/art/Cover-9x16.jpg work/final/
 ```
 
 按本集文字包围框调整 --band。用全片转写检查残声，再从最终 MP4 逐句复听首末词和两侧停顿，与独立录音核对。检查中英文位置、字幕切换、无空帧、无重叠、无文字截断。检查封面 3:4 上下各裁 48 像素和 9:16 的 2:3 居中裁切。预览图不放进交付包。
+
+## 双关的编写与验收
+
+这套规则同时适用于 Sherry 和 Wayne。工单的 `humor_brief` 给出当前配音人的表演方向。老工单没有该字段时按 `voice` 选择。用户当次明确要求收敛、加重或取消荤段子时照办。
+
+1. 先把粗剪中有意思的动作、变化和时码写下来。例如手指按下后蛋糕弹起来，或者锅盖快被发起的面团顶开。找一句既说得通做法、又容易让人想歪的英文。只用实拍能证实的细节，不给搭档编台词或私生活。挑最自然的一处，控制密度，别把每个动词都写成黄腔。
+2. 配音稿分列「实读英文」「语气与重音」「画面动作和时码」。正常讲挑战和关键步骤。铺垫可以略早于动作，揭晓要等画面跟上。分镜放置的两句分别录音，原速留出停顿，时长紧就精简。缓存键包含实际使用的表演提示、台词、音色、模型和设置，复用前听语气。
+3. 以本集配音人的视角重写。Sherry 的笑意藏在语气里，关键词前轻停，收低声音，点到就回到菜谱。Wayne 用认真讲解和简短自嘲制造反差，停顿后把最后一词落在动作上。换声时同步改台词、表演、字幕和角色关系，确保配音人接下对方的挑战。
+4. 字幕只上实际说出的英文。后半句按实际起音切换，别把包袱和铺垫提前放在同一屏。双关词的重音要能听清，不把演绎标签、重音标记或笑点解释烧进画面。Sherry 的首句之后不再提 Wayne。两人的笑点都在 “Done and dusted.” 前结束。
+
+**同一画面的两种写法**（只示范如何跟镜头现写，每集重新构思，不当固定台词库）
+
+| 实拍条件 | Sherry 的演法 | Wayne 的演法 |
+|---|---|---|
+| 轻按蛋糕，松手后切面确实回弹 | “I like a little give.” 带笑轻读 *give*，松手回弹时接 “And a quick recovery.” | “I gave it a little poke.” 等它弹回来，平静补一句 “Wish I bounced back that fast.” |
+| 包馅时又添了一勺，最后成功捏口 | “I can take a little more.” 在 *more* 前停一下，捏好才说 “There. Nice and snug.” | “I may have overstuffed it.” 等捏紧后说 “Good thing it stretches.” |
+
+**交付前复听**。从最终 MP4 连画面听铺垫与揭晓，核实字面意思、停顿、重音、字幕切换都贴动作，配料用量和步骤仍清楚。文案有梗但声音平淡时，只调整相应句的表演并重新对齐。笑点抢了步骤时先删弱梗。成品揭晓后仍以原定两句独立收尾，不追加笑话。
 
 ## 发布文案和验收
 
