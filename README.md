@@ -13,7 +13,17 @@
 | 用 waynecookalone | 交给独立的 [Wayne Cook Alone](https://github.com/superchaospc/cook-alone-douyin-short) 流程 |
 | 只发一条新的抖音链接 | 先问用哪个技能，等用户选择 |
 
-同一集返修沿用已选参数。换旁白仍保留双人账号品牌。默认结尾是 **Done and dusted. Out of this world!**
+同一集返修沿用已选参数。换旁白仍保留双人账号品牌和固定首尾。
+
+## 每集第一句和最后两句
+
+开口就是 **Today, Wayne …**，用 Sherry 的视角说出 Wayne 今天的请求或挑战。根据实拍菜品变化后半句。
+
+- “Today, Wayne asked me to make his favorite scallion pancakes.”
+- “Today, Wayne challenged me to make crispy dumplings without a drop of oil.”
+- “Today, Wayne wanted to see if I could make noodles with just two ingredients.”
+
+每集最后两句固定为 **Done and dusted.** 和 **Out of this world!** 分开配音、分两条显示字幕，第二句落在成品特写上，一直显示到尾帧。
 
 所有新做菜视频默认用同一首 ElevenLabs 纯音乐 **Wok and Roll**。两种旁白、所有片长都沿用这首。片长超过 80 秒时按节拍循环。制作机从 `~/Music/Wayne Cooking/Wok and Roll.mp3` 读取已授权的私有母带，公开下载包不含音频。另选音乐可加 `--music 路径`，不加配乐可用 `--no-music`。
 

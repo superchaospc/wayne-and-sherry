@@ -65,12 +65,26 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 
 ## 独白和字幕
 
+每集第一句的前两个词固定为 **Today, Wayne**。Sherry 以第一人称说 Wayne 找她做什么，第一句就点出本集菜品或挑战。说完直接接做法。即使第一帧是掰开成品的特写，也从这句开始。根据本集实际内容选用自然的口语，以下示例可变化后半句。
+
+- 点菜时可说 “Today, Wayne asked me to make scallion pancakes for breakfast.”
+- 挑战做法时可说 “Today, Wayne challenged me to make a cake in a frying pan.”
+- 考验口感时可说 “Today, Wayne wanted to see if I could get tofu this crispy without deep-frying it.”
+
+写稿时对照工单的 `opening_prefix` 和 `ending`。第一句可按自然停顿拆成多条字幕。最后两段分别独立录制 **Done and dusted.** 和 **Out of this world!**，字幕各占一条，第二句持续到最后一帧。合成前核对台词，交付前从 MP4 复听首句和最后两句，确认没有额外口播。字幕验收会检查固定首尾。仅限旧集保留原台词的局部返修，才使用 `verify_delivery.py` 的 `--legacy-dialogue` 跳过这项检查。
+
 使用当前机器的私有音色映射和授权。按每个独立时间段合成原速音频，缓存键包括音色、模型、原文和设置，禁止把整段相接的读音硬切。对照实测波形和发音时间戳安排气口，时长紧先精简词句。原片无人声处保留原声，有人声处只处理人声，再叠加旁白和低音量配乐。根据实物接触时刻补足缺失的声响，原声清楚处不重复。把最终混音预编码为与画面等长的 AAC。
 
-在 work/cues.json 写入实际起音秒数，第一条从零开始，最后一条延续至尾帧。下面是一个仅含收尾的示例。中心位置每集实测，水平镜像后按最终位置计算 x，字幕本身正读。
+在 work/cues.json 写入实际起音秒数，第一条从零开始，最后一条延续至尾帧。下面的精简示例只演示开场和收尾，正式制作时补齐中间步骤。中心位置每集实测，水平镜像后按最终位置计算 x，字幕本身正读。
 
 ```json
-{"video_duration":4.4,"cx":540,"cy":423,"fontsize":70,"cues":[{"start":0,"text":"Done and dusted."},{"start":2.2,"text":"Out of this world!"}]}
+{"video_duration":8,"cx":540,"cy":423,"fontsize":70,"cues":[
+  {"start":0,"text":"Today, Wayne"},
+  {"start":1.1,"text":"asked me to make"},
+  {"start":2.3,"text":"scallion pancakes."},
+  {"start":4,"text":"Done and dusted."},
+  {"start":5.8,"text":"Out of this world!"}
+]}
 ```
 
 若左上另有配料表，设置 fps、ingredient_x、下方口播 cy 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名使用 `Wayne & Sherry | Chinese Home Cooking`，保留竖线两侧的空格。使用随附透明 PNG，或运行 `python scripts/make_watermark.py` 重新生成。脚本在 2 倍分辨率使用 62 像素，成片为 31 像素，维持原生尺寸。单行居中，默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。

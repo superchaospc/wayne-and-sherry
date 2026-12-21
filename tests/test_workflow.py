@@ -6,7 +6,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from episode import episode
 from regions import convert
-from verify_delivery import copy_txt
+from verify_delivery import check_dialogue, copy_txt
 
 
 class Workflow(unittest.TestCase):
@@ -18,7 +18,27 @@ class Workflow(unittest.TestCase):
             self.assertEqual(row["clean_plate_filter"], "hflip" if mirror else "null")
             self.assertEqual(row["music"], "~/Music/Wayne Cooking/Wok and Roll.mp3")
             self.assertEqual(row["dynamic_watermark_tool"], "Watermark Remover")
+            self.assertEqual(row["opening_prefix"], "Today, Wayne")
+            self.assertEqual(row["opening_subject"], "Wayne")
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
+
+    def test_fixed_dialogue(self):
+        ending = ["DONE AND DUSTED", "OUT OF THIS WORLD"]
+        def check(lines):
+            return check_dialogue([(i, i + 1, line) for i, line in enumerate(lines)])
+
+        for intro in [["TODAY, WAYNE ASKED ME TO MAKE TOFU"],
+                      ["TODAY,", "WAYNE CHALLENGED ME", "TO MAKE NOODLES"],
+                      ["TODAY,\nWAYNE WANTED TO SEE IF I COULD MAKE BAO"]]:
+            self.assertEqual(check(intro + ending)["ending"], ending)
+        for intro in ["HEY, TODAY, WAYNE ASKED ME", "WAYNE AND I ARE MAKING TOFU",
+                      "TODAY, WAYNE AND I ARE MAKING BAO", "TODAY, WAYNETTE ASKED ME"]:
+            with self.assertRaises(ValueError):
+                check([intro] + ending)
+        for tail in [ending[::-1], ending[:1], [" ".join(ending)], ending + ["ENJOY"],
+                     ["DONE AND DUSTED", "OUT OF THIS WORLD ENJOY"]]:
+            with self.assertRaises(ValueError):
+                check(["TODAY, WAYNE ASKED ME TO MAKE TOFU"] + tail)
 
     def test_music_overrides(self):
         self.assertIsNone(episode(["--no-music"])["music"])

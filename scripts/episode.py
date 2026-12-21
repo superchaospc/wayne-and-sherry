@@ -4,6 +4,9 @@ import json
 
 from prepare_music import MASTER
 
+OPENING_PREFIX = "Today, Wayne"
+ENDING = ("Done and dusted.", "Out of this world!")
+
 
 def episode(options=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -23,8 +26,10 @@ def episode(options=None):
         "dynamic_watermark_tool": "Watermark Remover",
         "mirror": args.mirror,
         "clean_plate_filter": "hflip" if args.mirror else "null",
-        "opening_subject": "Sherry and I" if args.voice == "wayne" else "Wayne and I",
-        "ending": ["Done and dusted.", "Out of this world!"],
+        "opening_subject": "Wayne",
+        "opening_prefix": OPENING_PREFIX,
+        "opening_brief": "From Sherry's perspective, say what Wayne asked or challenged her to cook in the first sentence.",
+        "ending": list(ENDING),
     }
 
 

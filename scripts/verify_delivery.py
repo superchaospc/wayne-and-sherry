@@ -11,6 +11,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from continuous_subtitles import ass_events, parse_time
+from episode import OPENING_PREFIX, ENDING
 
 
 def probe(path):
@@ -87,6 +88,20 @@ def subtitles(ass, srt, seconds):
             raise ValueError("Ingredient lists overlap or extend past the video")
         details["ingredient_groups"] = len(groups)
     return details
+
+
+def check_dialogue(cues):
+    """Allow a wrapped opening but require two separate closing captions."""
+    lines = [" ".join(text.upper().split()) for _, _, text in cues]
+    opening = " ".join(lines[:-2])
+    prefix = OPENING_PREFIX.upper()
+    if (not opening.startswith(prefix + " ") or
+            re.match(re.escape(prefix) + r" AND I\b", opening)):
+        raise ValueError(f"Start with '{OPENING_PREFIX} ...' and Wayne's request or challenge")
+    expected = [line.rstrip(".!").upper() for line in ENDING]
+    if lines[-2:] != expected:
+        raise ValueError("End with separate captions: " + " / ".join(expected))
+    return {"opening": OPENING_PREFIX, "ending": expected}
 
 
 def poster(path, size):
@@ -169,6 +184,8 @@ def main():
     parser.add_argument("--poster-3x4", help="JPEG; auto-detected by 3x4 or 3-4 in its name")
     parser.add_argument("--poster-9x16", help="JPEG; auto-detected by 9x16 or 9-16 in its name")
     parser.add_argument("--copy-txt", help="Social copy TXT; auto-detected if 'Title and Description.txt' exists")
+    parser.add_argument("--legacy-dialogue", action="store_true",
+                        help="Preserve existing dialogue for partial revisions of older episodes")
     parser.add_argument("--manifest", help="Default SHA256SUMS.txt or SHA256SUMS")
     parser.add_argument("--json", nargs="?", const="-", metavar="FILE", help="Write JSON (default stdout)")
     args = parser.parse_args()
@@ -206,6 +223,8 @@ def main():
         return details
 
     check("subtitles", caption_check)
+    if not args.legacy_dialogue:
+        check("dialogue", lambda: check_dialogue(read_srt(required[1])))
     files = list(folder.glob("*"))
     covers = []
     for ratio, override, size in [("3x4", args.poster_3x4, (720, 960)), ("9x16", args.poster_9x16, (720, 1280))]:
