@@ -79,14 +79,14 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 
 ## 独白和字幕
 
-每集由 Wayne 挑战 Sherry 做一道菜。即使第一帧是成品特写，也直接说挑战，不加问候。先看成品，再找实拍能证明的难点。只有菜名也够用，不额外编造难度。
+谁配音，谁就接受对方的做菜挑战。即使第一帧是成品特写，也直接说挑战，不加问候。先看成品，再找实拍能证明的难点。只有菜名也够用，不额外编造难度。
 
 - Sherry 配音用 **Today, Wayne challenged me to …**。例如 “Today, Wayne challenged me to make scallion pancakes.” 或 “Today, Wayne challenged me to make crispy tofu without deep-frying it.”
-- Wayne 配音用 **Today, I challenged Sherry to …**。例如 “Today, I challenged Sherry to make crispy tofu without deep-frying it.” 后面用 she / her 讲 Sherry 的操作。
-- 以豆腐为例，拍到裹粉、平底锅煎和掰开时，Sherry 可以接 “A thin coat of cornstarch is the trick. I let each side turn golden before I flip it.” 掰开时接 “Hear that crunch? Still soft inside.” 让动作和成品回应开场，不必反复说 challenge。
+- Wayne 配音用 **Today, Sherry challenged me to …**。例如 “Today, Sherry challenged me to make crispy tofu without deep-frying it.” 接着用 I / my 讲自己怎么做。
+- 以豆腐为例，拍到裹粉、平底锅煎和掰开时，两种旁白都可以接 “A thin coat of cornstarch is the trick. I let each side turn golden before I flip it.” 掰开时接 “Hear that crunch? Still soft inside.” 让动作和成品回应开场，不必反复说 challenge。
 - Sherry 只在首句说一次 Wayne。后续旁白、双关和字幕都不再点名。交付前分别查成片转写与英文字幕，封面、署名和发布文案不计入次数。
 
-写稿时对照工单的 `voice`、`opening_prefix` 和 `ending`。换声时先更新工单，核对首句人名以及后续的 he / she、his / her，重新配音后同步字幕。第一句可按自然停顿拆成多条字幕。最后两段分别独立录制 **Done and dusted.** 和 **Out of this world!**，字幕各占一条，第二句持续到最后一帧。合成前核对台词，交付前从 MP4 复听首句和最后两句，确认没有额外口播。验收用 `--episode work/episode.json` 从工单读取配音人，检查挑战开场和最后两句是否正确。省略工单参数时读取交付文件夹上一级的 `episode.json`。单独验收无工单的成片时按已选配音传 `--voice wayne` 或 `--voice sherry`。仅限旧集保留原台词的局部返修，才使用 `verify_delivery.py` 的 `--legacy-dialogue` 跳过这项检查。仅当原 TXT 也要原样保留时，加 `--legacy-copy` 跳过简介的挑战措辞检查。
+写稿时对照工单的 `voice`、`opening_prefix` 和 `ending`。换声时先更新工单，核对首句人名以及后续的 he / she、his / her，重新配音后同步字幕和 TXT 简介。第一句可按自然停顿拆成多条字幕。最后两段分别独立录制 **Done and dusted.** 和 **Out of this world!**，字幕各占一条，第二句持续到最后一帧。合成前核对台词，交付前从 MP4 复听首句和最后两句，确认没有额外口播。验收用 `--episode work/episode.json` 从工单读取配音人，检查挑战开场和最后两句是否正确。省略工单参数时读取交付文件夹上一级的 `episode.json`。单独验收无工单的成片时按已选配音传 `--voice wayne` 或 `--voice sherry`。仅限旧集保留原台词的局部返修，才使用 `verify_delivery.py` 的 `--legacy-dialogue` 跳过这项检查。仅当原 TXT 也要原样保留时，加 `--legacy-copy` 跳过简介的挑战措辞检查。
 
 使用当前机器的私有音色映射和授权。按每个独立时间段合成原速音频，缓存键包括音色、模型、原文和设置，禁止把整段相接的读音硬切。对照实测波形和发音时间戳安排气口，时长紧先精简词句。原片无人声处保留原声，有人声处只处理人声，再叠加旁白和低音量配乐。根据实物接触时刻补足缺失的声响，原声清楚处不重复。把最终混音预编码为与画面等长的 AAC。
 
@@ -117,15 +117,17 @@ cp work/art/Cover-3x4.jpg work/art/Cover-9x16.jpg work/final/
 
 ## 发布文案和验收
 
-`Title and Description.txt` 使用 UTF-8，标题、正文和标签各用空行隔开。Description 用两三句讲清 Wayne 给 Sherry 出的题和她的做法或结果。默认写 “Wayne challenged Sherry to …”，也可用 “Wayne’s challenge for Sherry …” 自然变化。标题中的双人署名不能代替正文交代角色。可以用 we / our 描述共同体验。只写本集拍到的动作和成品，避免套用别集细节。
+`Title and Description.txt` 使用 UTF-8，标题、正文和标签各用空行隔开。Description 用两三句讲清谁挑战谁、做法和结果。Sherry 配音写 “Wayne challenged Sherry to …”，Wayne 配音写 “Sherry challenged Wayne to …”。也可写成 “Sherry’s challenge for Wayne …” 等同方向的变体。标题中的双人署名不能代替正文交代角色。可以用 we / our 描述共同体验。只写本集拍到的动作和成品，避免套用别集细节。
+
+以下为 Wayne 配音的示例。
 
 > Crispy Pan-Fried Tofu | Wayne & Sherry
 >
-> Wayne challenged Sherry to make crispy tofu without deep-frying it. She dusted each cube with cornstarch and pan-fried it until the edges turned golden. Listen to that first crunch!
+> Sherry challenged Wayne to make crispy tofu without deep-frying it. He dusted each cube with cornstarch and pan-fried it until the edges turned golden. Listen to that first crunch!
 >
 > #chinesefood #cooking #recipe
 
-验收脚本检查正文中的挑战用语。交付前人工对照开场、做法、成品、英文字幕和 TXT，确认同一道菜、同一个挑战，结果有实拍依据。
+验收脚本按工单或指定配音人核对正文中的挑战方向。交付前人工对照开场、做法、成品、英文字幕和 TXT，确认同一道菜、同一个挑战，结果有实拍依据。
 
 加入验收报告，记录关键剪点、音色、方向、修复记录、实际费用、帧数、音画时长和需说明的瑕疵。目录仅放定稿文件。按当地交付约定命名 MP4，若有多个版本分开验收。
 

@@ -11,7 +11,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from continuous_subtitles import ass_events, parse_time
-from episode import ENDING, OPENINGS, opening_prefix
+from episode import CHALLENGER, ENDING, opening_prefix
 
 
 def probe(path):
@@ -90,15 +90,15 @@ def subtitles(ass, srt, seconds):
     return details
 
 
-def dialogue_voice(order=None, voice=None):
+def dialogue_voice(order=None, voice=None, *, legacy=False):
     if order is None:
         if voice is None:
             raise ValueError("Supply --episode or --voice to verify the opening")
         return voice
     row = json.loads(order.read_text(encoding="utf-8"))
-    if not isinstance(row, dict) or row.get("voice") not in tuple(OPENINGS):
+    if not isinstance(row, dict) or row.get("voice") not in tuple(CHALLENGER):
         raise ValueError("Expected a work order with a sherry or wayne voice")
-    if row.get("opening_prefix", opening_prefix(row["voice"])) != opening_prefix(row["voice"]):
+    if not legacy and row.get("opening_prefix", opening_prefix(row["voice"])) != opening_prefix(row["voice"]):
         raise ValueError("The work order opening does not match the narrator")
     return row["voice"]
 
@@ -135,7 +135,7 @@ def poster(path, size):
     return f"JPEG {size[0]}x{size[1]}"
 
 
-def copy_txt(path, required_tags=("#chinesefood", "#cooking", "#recipe"), *, legacy=False):
+def copy_txt(path, required_tags=("#chinesefood", "#cooking", "#recipe"), *, voice=None, legacy=False):
     lines = path.read_text(encoding="utf-8-sig").rstrip().splitlines()
     if not lines or not lines[0].strip():
         raise ValueError("The first line must contain the episode title")
@@ -146,10 +146,14 @@ def copy_txt(path, required_tags=("#chinesefood", "#cooking", "#recipe"), *, leg
         raise ValueError("Missing description body")
     if re.search(r"(?i)\balone\b|#\w*alone", " ".join(lines)):
         raise ValueError("Remove legacy single-person branding from social copy")
-    if not legacy and not re.search(
-            r"\bwayne(?: (?:challenged|challenges) sherry to |['’]s challenge for sherry\b\W+)\w",
-            body, re.I):
-        raise ValueError("Describe Wayne's challenge for Sherry in the description body")
+    if not legacy:
+        roles = set()
+        for cook, challenger in CHALLENGER.items():
+            if re.search(rf"\b{challenger}(?: (?:challenged|challenges) {cook} to |"
+                         rf"['’]s challenge for {cook}\b\W+)\w", body, re.I):
+                roles.add(cook)
+        if len(roles) != 1 or (voice and roles != {voice}):
+            raise ValueError("The description must show the narrator accepting the other cook's challenge")
     title = lines[0].strip()
     if not re.search(r"(?i)wayne\s*(?:&|and)\s*sherry", title):
         raise ValueError("Include Wayne & Sherry in the title")
@@ -206,9 +210,9 @@ def main():
     parser.add_argument("--copy-txt", help="Social copy TXT; auto-detected if 'Title and Description.txt' exists")
     dialogue = parser.add_mutually_exclusive_group()
     dialogue.add_argument("--episode", type=Path, help="Read the narrator from the episode JSON")
-    dialogue.add_argument("--voice", choices=OPENINGS, help="Narrator for a standalone check")
-    dialogue.add_argument("--legacy-dialogue", action="store_true",
-                          help="Preserve existing dialogue for partial revisions of older episodes")
+    dialogue.add_argument("--voice", choices=CHALLENGER, help="Narrator for a standalone check")
+    parser.add_argument("--legacy-dialogue", action="store_true",
+                        help="Preserve existing dialogue for partial revisions of older episodes")
     parser.add_argument("--legacy-copy", action="store_true",
                         help="Preserve the original description on partial revisions of older episodes")
     parser.add_argument("--manifest", help="Default SHA256SUMS.txt or SHA256SUMS")
@@ -248,10 +252,10 @@ def main():
         return details
 
     check("subtitles", caption_check)
+    order = args.episode
+    if not order and not args.voice and (folder.parent / "episode.json").is_file():
+        order = folder.parent / "episode.json"
     if not args.legacy_dialogue:
-        order = args.episode
-        if not order and not args.voice and (folder.parent / "episode.json").is_file():
-            order = folder.parent / "episode.json"
         check("dialogue", lambda: check_dialogue(
             read_srt(required[1]), dialogue_voice(order, args.voice)))
     files = list(folder.glob("*"))
@@ -269,7 +273,13 @@ def main():
         check("poster_" + ratio, cover_check)
     copy_path = folder / (args.copy_txt or "Title and Description.txt")
     required.append(copy_path)
-    check("social_copy", lambda: copy_txt(copy_path, legacy=args.legacy_copy))
+    def social_check():
+        if args.legacy_copy:
+            return copy_txt(copy_path, legacy=True)
+        voice = dialogue_voice(order, args.voice, legacy=args.legacy_dialogue)
+        return copy_txt(copy_path, voice=voice)
+
+    check("social_copy", social_check)
     manifest = folder / (args.manifest or ("SHA256SUMS" if (folder / "SHA256SUMS").is_file()
                                           and not (folder / "SHA256SUMS.txt").is_file() else "SHA256SUMS.txt"))
     check("sha256", lambda: hashes(folder, manifest, required))

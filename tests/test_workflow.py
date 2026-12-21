@@ -26,18 +26,20 @@ class Workflow(unittest.TestCase):
             self.assertEqual(row["music"], "~/Music/Wayne Cooking/Sunday Kitchen.mp3")
             self.assertEqual(row["dynamic_watermark_tool"], "Watermark Remover")
             expected = ("Today, Wayne challenged me to" if voice == "sherry"
-                        else "Today, I challenged Sherry to")
+                        else "Today, Sherry challenged me to")
             self.assertEqual(row["opening_prefix"], expected)
-            self.assertEqual(row["opening_subject"], "Wayne" if voice == "sherry" else "I")
+            self.assertEqual(row["opening_subject"], "Wayne" if voice == "sherry" else "Sherry")
             self.assertIn(f"Speak as {voice.title()}", row["opening_brief"])
             self.assertIn(expected, row["opening_brief"])
-            self.assertIn("Wayne challenged Sherry to", row["description_brief"])
+            self.assertIn("Wayne challenged Sherry to" if voice == "sherry" else "Sherry challenged Wayne to",
+                          row["description_brief"])
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
 
     def test_voice_review(self):
         pending = episode(["--mirror"])
         self.assertIsNone(pending["voice"])
         self.assertIsNone(pending["opening_prefix"])
+        self.assertIsNone(pending["description_brief"])
         self.assertEqual(pending["voice_source"], "review_required")
         self.assertEqual(episode(["--hands", "male"])["voice_source"], "hands")
         self.assertEqual(episode(["--hands", "unclear"])["voice_source"], "fallback")
@@ -55,7 +57,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(dialogue_voice(voice="wayne"), "wayne")
         with TemporaryDirectory() as temp:
             order = Path(temp) / "episode.json"
-            intros = {"sherry": "WAYNE CHALLENGED ME", "wayne": "I CHALLENGED SHERRY"}
+            intros = {"sherry": "WAYNE CHALLENGED ME", "wayne": "SHERRY CHALLENGED ME"}
             for voice in intros:
                 order.write_text(json.dumps(episode(["--voice", voice])))
                 narrator = dialogue_voice(order)
@@ -186,7 +188,23 @@ class Workflow(unittest.TestCase):
                          "Wayne challenged Sherry to ...", "Wayne challenged Sherry to cook alone."]:
                 path.write_text(template.format(text))
                 with self.assertRaises(ValueError):
-                    copy_txt(path)
+                    copy_txt(path, voice="sherry")
+
+    def test_challenge_follows_narrator(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "copy.txt"
+            for voice, opposite, text in [
+                ("wayne", "sherry", "Sherry challenged Wayne to make bao."),
+                ("wayne", "sherry", "Sherry’s challenge for Wayne? Make bao."),
+                ("sherry", "wayne", "Wayne challenged Sherry to make bao."),
+            ]:
+                path.write_text(f"Bao | Wayne & Sherry\n\n{text}\n\n#chinesefood #cooking #recipe")
+                self.assertTrue(copy_txt(path, voice=voice))
+                with self.assertRaises(ValueError):
+                    copy_txt(path, voice=opposite)
+        with self.assertRaises(ValueError):
+            check_dialogue([(0, 1, "TODAY, I CHALLENGED SHERRY TO MAKE BAO"),
+                            (1, 2, "DONE AND DUSTED"), (2, 3, "OUT OF THIS WORLD")], "wayne")
 
     def test_preserve_original_copy(self):
         with TemporaryDirectory() as folder:

@@ -19,16 +19,22 @@
 
 ## 每集第一句和最后两句
 
-每集由 **Wayne 挑战 Sherry 做一道菜**。开场说清今天的挑战，中间跟着动作讲 Sherry 怎么做，最后让成品回答开头的问题。配音人可以换，挑战方向始终相同。
+**谁配音，谁就接下对方的挑战。** 第一句说清今天的挑战，中间跟着动作讲自己怎么做，最后让成品回答开头的问题。换配音时，旁白、字幕和 TXT 简介一起对调角色。
 
 | 配音 | 开场示例 |
 |---|---|
 | Sherry | Today, Wayne challenged me to make crispy tofu without deep-frying it. |
-| Wayne | Today, I challenged Sherry to make crispy tofu without deep-frying it. |
+| Wayne | Today, Sherry challenged me to make crispy tofu without deep-frying it. |
 
-Sherry 的旁白和字幕只在开场提一次 Wayne。`Title and Description.txt` 的简介用双人账号的口吻写同一场挑战。例如这一集可以写成下面这样。
+Sherry 的旁白和字幕只在开场提一次 Wayne。`Title and Description.txt` 的简介用双人账号的口吻写同一场挑战。根据配音人选择对应的写法。
+
+**Sherry 配音**
 
 > Wayne challenged Sherry to make crispy tofu without deep-frying it. She dusted each cube with cornstarch and pan-fried it until the edges turned golden. Listen to that first crunch!
+
+**Wayne 配音**
+
+> Sherry challenged Wayne to make crispy tofu without deep-frying it. He used a thin coat of cornstarch and a hot skillet. Just listen to that crunch!
 
 每集最后两句固定为 **Done and dusted.** 和 **Out of this world!** 分开配音、分两条显示字幕，第二句落在成品特写上，一直显示到尾帧。
 
