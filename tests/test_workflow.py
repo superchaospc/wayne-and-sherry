@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -6,26 +7,73 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from episode import episode
 from regions import convert
-from verify_delivery import check_dialogue, copy_txt
+from verify_delivery import check_dialogue, copy_txt, dialogue_voice
 
 
 class Workflow(unittest.TestCase):
     def test_options_are_independent(self):
-        for options, voice, mirror in [([], "sherry", False), (["--mirror"], "sherry", True),
-                (["--voice","wayne"], "wayne", False), (["--voice","wayne","--mirror"], "wayne", True)]:
+        for options, voice, mirror in [
+                (["--hands", "female"], "sherry", False),
+                (["--hands", "male"], "wayne", False),
+                (["--hands", "male", "--mirror"], "wayne", True),
+                (["--hands", "unclear"], "sherry", False),
+                (["--voice", "wayne", "--hands", "female"], "wayne", False),
+                (["--voice", "sherry", "--hands", "male", "--mirror"], "sherry", True),
+                (["--voice", "wayne", "--mirror"], "wayne", True)]:
             row = episode(options)
             self.assertEqual((row["voice"],row["mirror"]), (voice,mirror))
             self.assertEqual(row["clean_plate_filter"], "hflip" if mirror else "null")
             self.assertEqual(row["music"], "~/Music/Wayne Cooking/Wok and Roll.mp3")
             self.assertEqual(row["dynamic_watermark_tool"], "Watermark Remover")
-            self.assertEqual(row["opening_prefix"], "Today, Wayne")
-            self.assertEqual(row["opening_subject"], "Wayne")
+            partner = "Sherry" if voice == "wayne" else "Wayne"
+            self.assertEqual(row["opening_prefix"], f"Today, {partner}")
+            self.assertEqual(row["opening_subject"], partner)
+            self.assertIn(f"Speak as {voice.title()}", row["opening_brief"])
+            self.assertIn(f"{partner} asked or challenged", row["opening_brief"])
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
+
+    def test_voice_review(self):
+        pending = episode(["--mirror"])
+        self.assertIsNone(pending["voice"])
+        self.assertIsNone(pending["opening_prefix"])
+        self.assertEqual(pending["voice_source"], "review_required")
+        self.assertEqual(episode(["--hands", "male"])["voice_source"], "hands")
+        self.assertEqual(episode(["--hands", "unclear"])["voice_source"], "fallback")
+        self.assertEqual(episode(["--voice", "wayne", "--hands", "female"])["voice_source"], "explicit")
+        with TemporaryDirectory() as temp:
+            order = Path(temp) / "episode.json"
+            for invalid in (pending, dict(episode(["--hands", "male"]), opening_prefix="Today, Wayne")):
+                order.write_text(json.dumps(invalid))
+                with self.assertRaises(ValueError):
+                    dialogue_voice(order)
+
+    def test_partner_matches_work_order(self):
+        with self.assertRaises(ValueError):
+            dialogue_voice()
+        self.assertEqual(dialogue_voice(voice="wayne"), "wayne")
+        with TemporaryDirectory() as temp:
+            order = Path(temp) / "episode.json"
+            for voice, partner in (("sherry", "WAYNE"), ("wayne", "SHERRY")):
+                order.write_text(json.dumps(episode(["--voice", voice])))
+                narrator = dialogue_voice(order)
+                self.assertEqual(narrator, voice)
+                for name in ("WAYNE", "SHERRY"):
+                    lines = ["TODAY,", f"{name} CHALLENGED ME", "TO MAKE NOODLES",
+                             "DONE AND DUSTED", "OUT OF THIS WORLD"]
+                    cues = [(i, i + 1, line) for i, line in enumerate(lines)]
+                    if name == partner:
+                        self.assertEqual(check_dialogue(cues, narrator)["voice"], voice)
+                    else:
+                        with self.assertRaises(ValueError):
+                            check_dialogue(cues, narrator)
+            order.write_text("{}")
+            with self.assertRaises(ValueError):
+                dialogue_voice(order)
 
     def test_fixed_dialogue(self):
         ending = ["DONE AND DUSTED", "OUT OF THIS WORLD"]
         def check(lines):
-            return check_dialogue([(i, i + 1, line) for i, line in enumerate(lines)])
+            return check_dialogue([(i, i + 1, line) for i, line in enumerate(lines)], "sherry")
 
         for intro in [["TODAY, WAYNE ASKED ME TO MAKE TOFU"],
                       ["TODAY,", "WAYNE CHALLENGED ME", "TO MAKE NOODLES"],

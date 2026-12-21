@@ -1,6 +1,6 @@
 interface:
   display_name: "Wayne & Sherry"
-  short_description: "制作双人账号的英文家常菜短片，默认用 Sherry 原速配音，保留原画面方向"
+  short_description: "制作双人账号的英文家常菜短片，按画面选用 Sherry 或 Wayne 配音，保留原画面方向"
   default_prompt: "用 $wayne-and-sherry 制作这条抖音的英文成片、海报和双人账号发布文案。"
 
 policy:

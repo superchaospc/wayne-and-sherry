@@ -4,9 +4,23 @@
 
 ## 锁片和分工
 
-1. 先运行 `mkdir -p work`，在工作区建立 `episode.json`。运行 `python scripts/episode.py > work/episode.json`。仅当用户要求时追加 `--voice wayne` 或 `--mirror`。另记来源作品号、源 SHA-256、入出帧、有效时长、帧率、色彩矩阵、各层文字位置及用户的明确覆盖项。选定的技能名和选项要随工单交给执行机。
+1. 先运行 `mkdir -p work`。确认来源作品号、源 SHA-256、入出帧、有效时长、帧率、色彩矩阵、各层文字位置及当集指定项。需要配音时按下节建立工单，随选定技能交给执行机。
 2. 有双机设置时，优先通过 Mac mini 上的 Codex 在 Mini 本机操作 HitPaw。不要在 MacBook 打开屏幕共享。先核查原片、Mini 上的现有作业和回执，防止并发重复提交。不得把用户的本机授权、密钥、音色 ID 或设备标识写入版本库。
 3. 实测源时间戳。不要用假定帧率给变帧率片强制编号。下面的区域脚本仅用于已锁定、逐帧对齐的 CFR、8 位 YUV420P 底片。保留有效动作和真实厨房声，避免把片头静帧误判为第一段动作。审片记录任何剪点。
+
+## 选声和工单
+
+1. 当集明确点名配音人，直接运行 `python scripts/episode.py --voice wayne > work/episode.json` 或把 `wayne` 换成 `sherry`。仅换声时保留原工单的镜像、音乐及其他参数。配音人优先于手部观感。
+2. 未指定声音时，助手执行 `python scripts/hand_review.py work/source.mp4 work/hands.jpg`，打开九宫格查看。不把选声交给用户。比较不同做菜阶段的手部近景，优先持续备料和烹饪的主厨，排除试吃者、帮手和无关插镜。如果有遮挡或画面太小，按输出时间附近的动作补看原片。只按外观做配音选角，不把推测写进菜谱或发布文案。
+3. 依据看到的画面运行下表中相应的一条命令。只有明确要求镜像才加 `--mirror`。本次任务已指定配音时直接沿用第 1 步。
+
+| 看片结果 | 工单命令 |
+|---|---|
+| 女手 | `python scripts/episode.py --hands female > work/episode.json` |
+| 男手 | `python scripts/episode.py --hands male > work/episode.json` |
+| 手部始终不可见、戴手套难判断或多人交替且主厨不明确 | `python scripts/episode.py --hands unclear > work/episode.json`，沿用 Sherry |
+
+未提供 `--voice` 或 `--hands` 时，工单为 `review_required`。先取得并检查素材，确定配音人后再写旁白、合成和验收。交接和返修时沿用已确认的工单。九宫格留在工作区，交付目录和公开仓库不收录。
 
 ## 移动水印和中文字幕
 
@@ -65,17 +79,18 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 
 ## 独白和字幕
 
-每集第一句的前两个词固定为 **Today, Wayne**。Sherry 以第一人称说 Wayne 找她做什么，第一句就点出本集菜品或挑战。说完直接接做法。即使第一帧是掰开成品的特写，也从这句开始。根据本集实际内容选用自然的口语，以下示例可变化后半句。
+开场一律由配音人用第一人称讲对方的请求或挑战。Sherry 配音以 **Today, Wayne …** 开始，Wayne 配音以 **Today, Sherry …** 开始。第一句就点出本集菜品或挑战。说完直接接做法。即使第一帧是掰开成品的特写，也从这句开始。根据本集实际内容选用自然的口语，以下示例可变化后半句。
 
-- 点菜时可说 “Today, Wayne asked me to make scallion pancakes for breakfast.”
-- 挑战做法时可说 “Today, Wayne challenged me to make a cake in a frying pan.”
-- 考验口感时可说 “Today, Wayne wanted to see if I could get tofu this crispy without deep-frying it.”
+- Sherry 讲 Wayne 点菜时可说 “Today, Wayne asked me to make scallion pancakes for breakfast.”
+- Wayne 讲 Sherry 出的挑战时可说 “Today, Sherry challenged me to make a cake in a frying pan.”
+- Wayne 讲 Sherry 点菜时可说 “Today, Sherry asked me to make her favorite dumplings.”
+- Sherry 讲 Wayne 对口感的要求时可说 “Today, Wayne wanted to see if I could get tofu this crispy without deep-frying it.”
 
-写稿时对照工单的 `opening_prefix` 和 `ending`。第一句可按自然停顿拆成多条字幕。最后两段分别独立录制 **Done and dusted.** 和 **Out of this world!**，字幕各占一条，第二句持续到最后一帧。合成前核对台词，交付前从 MP4 复听首句和最后两句，确认没有额外口播。字幕验收会检查固定首尾。仅限旧集保留原台词的局部返修，才使用 `verify_delivery.py` 的 `--legacy-dialogue` 跳过这项检查。
+写稿时对照工单的 `voice`、`opening_prefix` 和 `ending`。换声时先更新工单，核对首句人名以及后续的 he / she、his / her，重新配音后同步字幕。第一句可按自然停顿拆成多条字幕。最后两段分别独立录制 **Done and dusted.** 和 **Out of this world!**，字幕各占一条，第二句持续到最后一帧。合成前核对台词，交付前从 MP4 复听首句和最后两句，确认没有额外口播。验收用 `--episode work/episode.json` 从工单读取配音人，检查开场是否提到对方及最后两句是否正确。省略工单参数时读取交付文件夹上一级的 `episode.json`。单独验收无工单的成片时按已选配音传 `--voice wayne` 或 `--voice sherry`。仅限旧集保留原台词的局部返修，才使用 `verify_delivery.py` 的 `--legacy-dialogue` 跳过这项检查。
 
 使用当前机器的私有音色映射和授权。按每个独立时间段合成原速音频，缓存键包括音色、模型、原文和设置，禁止把整段相接的读音硬切。对照实测波形和发音时间戳安排气口，时长紧先精简词句。原片无人声处保留原声，有人声处只处理人声，再叠加旁白和低音量配乐。根据实物接触时刻补足缺失的声响，原声清楚处不重复。把最终混音预编码为与画面等长的 AAC。
 
-在 work/cues.json 写入实际起音秒数，第一条从零开始，最后一条延续至尾帧。下面的精简示例只演示开场和收尾，正式制作时补齐中间步骤。中心位置每集实测，水平镜像后按最终位置计算 x，字幕本身正读。
+在 work/cues.json 写入实际起音秒数，第一条从零开始，最后一条延续至尾帧。下面的精简示例演示 Sherry 版开场和共用收尾，正式制作时补齐中间步骤。中心位置每集实测，水平镜像后按最终位置计算 x，字幕本身正读。
 
 ```json
 {"video_duration":8,"cx":540,"cy":423,"fontsize":70,"cues":[
@@ -114,7 +129,7 @@ cp work/art/Cover-3x4.jpg work/art/Cover-9x16.jpg work/final/
 
 ```bash
 (cd work/final && shasum -a 256 ./*.mp4 ./*.jpg ./*.srt ./*.ass "Title and Description.txt" 验收报告.txt > SHA256SUMS.txt)
-python scripts/verify_delivery.py work/final --json work/report.json
+python scripts/verify_delivery.py work/final --episode work/episode.json --json work/report.json
 ```
 
 双机工作流按两台设备本地配置确认移动盘真实挂载与卷标识，分别复制同一份定稿目录。逐盘执行 `shasum -a 256 -c SHA256SUMS.txt` 并比对清单本身。若缺盘，如实标明待同步的设备，不回落到系统盘。交付时给出路径与验收结果。
