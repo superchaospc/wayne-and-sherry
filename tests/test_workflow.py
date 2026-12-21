@@ -25,11 +25,13 @@ class Workflow(unittest.TestCase):
             self.assertEqual(row["clean_plate_filter"], "hflip" if mirror else "null")
             self.assertEqual(row["music"], "~/Music/Wayne Cooking/Sunday Kitchen.mp3")
             self.assertEqual(row["dynamic_watermark_tool"], "Watermark Remover")
-            partner = "Sherry" if voice == "wayne" else "Wayne"
-            self.assertEqual(row["opening_prefix"], f"Today, {partner}")
-            self.assertEqual(row["opening_subject"], partner)
+            expected = ("Today, Wayne challenged me to" if voice == "sherry"
+                        else "Today, I challenged Sherry to")
+            self.assertEqual(row["opening_prefix"], expected)
+            self.assertEqual(row["opening_subject"], "Wayne" if voice == "sherry" else "I")
             self.assertIn(f"Speak as {voice.title()}", row["opening_brief"])
-            self.assertIn(f"{partner} asked or challenged", row["opening_brief"])
+            self.assertIn(expected, row["opening_brief"])
+            self.assertIn("Wayne challenged Sherry to", row["description_brief"])
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
 
     def test_voice_review(self):
@@ -53,15 +55,16 @@ class Workflow(unittest.TestCase):
         self.assertEqual(dialogue_voice(voice="wayne"), "wayne")
         with TemporaryDirectory() as temp:
             order = Path(temp) / "episode.json"
-            for voice, partner in (("sherry", "WAYNE"), ("wayne", "SHERRY")):
+            intros = {"sherry": "WAYNE CHALLENGED ME", "wayne": "I CHALLENGED SHERRY"}
+            for voice in intros:
                 order.write_text(json.dumps(episode(["--voice", voice])))
                 narrator = dialogue_voice(order)
                 self.assertEqual(narrator, voice)
-                for name in ("WAYNE", "SHERRY"):
-                    lines = ["TODAY,", f"{name} CHALLENGED ME", "TO MAKE NOODLES",
+                for speaker, intro in intros.items():
+                    lines = ["TODAY,", intro, "TO MAKE NOODLES",
                              "DONE AND DUSTED", "OUT OF THIS WORLD"]
                     cues = [(i, i + 1, line) for i, line in enumerate(lines)]
-                    if name == partner:
+                    if speaker == voice:
                         self.assertEqual(check_dialogue(cues, narrator)["voice"], voice)
                     else:
                         with self.assertRaises(ValueError):
@@ -75,18 +78,20 @@ class Workflow(unittest.TestCase):
         def check(lines):
             return check_dialogue([(i, i + 1, line) for i, line in enumerate(lines)], "sherry")
 
-        for intro in [["TODAY, WAYNE ASKED ME TO MAKE TOFU"],
+        for intro in [["TODAY, WAYNE CHALLENGED ME TO MAKE TOFU"],
                       ["TODAY,", "WAYNE CHALLENGED ME", "TO MAKE NOODLES"],
-                      ["TODAY,\nWAYNE WANTED TO SEE IF I COULD MAKE BAO"]]:
+                      ["TODAY,\nWAYNE CHALLENGED ME TO MAKE BAO"]]:
             self.assertEqual(check(intro + ending)["ending"], ending)
-        for intro in ["HEY, TODAY, WAYNE ASKED ME", "WAYNE AND I ARE MAKING TOFU",
+        for intro in ["TODAY, WAYNE ASKED ME TO MAKE BAO", "TODAY, SHERRY CHALLENGED ME TO MAKE BAO",
+                      "TODAY, WAYNE CHALLENGED ME TO MAKE BAO. WAYNE LOVES THESE",
+                      "TODAY, WAYNE CHALLENGED ME TO", "HEY, TODAY, WAYNE ASKED ME", "WAYNE AND I ARE MAKING TOFU",
                       "TODAY, WAYNE AND I ARE MAKING BAO", "TODAY, WAYNETTE ASKED ME"]:
             with self.assertRaises(ValueError):
                 check([intro] + ending)
         for tail in [ending[::-1], ending[:1], [" ".join(ending)], ending + ["ENJOY"],
                      ["DONE AND DUSTED", "OUT OF THIS WORLD ENJOY"]]:
             with self.assertRaises(ValueError):
-                check(["TODAY, WAYNE ASKED ME TO MAKE TOFU"] + tail)
+                check(["TODAY, WAYNE CHALLENGED ME TO MAKE TOFU"] + tail)
 
     def test_music_overrides(self):
         self.assertIsNone(episode(["--no-music"])["music"])
@@ -172,8 +177,22 @@ class Workflow(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "copy.txt"
             template = "Sugar Cakes | Wayne & Sherry\n\n{}\n\n#chinesefood #cooking #recipe"
-            path.write_text(template.format("We made this in a skillet."))
-            self.assertTrue(copy_txt(path))
-            path.write_text(template.format("I cook alone."))
+            for text in ["Wayne challenged Sherry to make flaky sugar cakes. Look at those layers!",
+                         "Wayne’s challenge for Sherry? Make sugar cakes in a skillet.",
+                         "Today, Wayne challenged\nSherry to make sugar cakes."]:
+                path.write_text(template.format(text))
+                self.assertTrue(copy_txt(path))
+            for text in ["We made this in a skillet.", "Sherry challenged Wayne to make sugar cakes.",
+                         "Wayne challenged Sherry to ...", "Wayne challenged Sherry to cook alone."]:
+                path.write_text(template.format(text))
+                with self.assertRaises(ValueError):
+                    copy_txt(path)
+
+    def test_preserve_original_copy(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "copy.txt"
+            path.write_text("Bao | Wayne & Sherry\n\nWe steamed these.\n\n#chinesefood #cooking #recipe")
+            self.assertTrue(copy_txt(path, legacy=True))
+            path.write_text("Bao | Wayne & Sherry\n\nWe steamed these.\n\n#recipe")
             with self.assertRaises(ValueError):
-                copy_txt(path)
+                copy_txt(path, legacy=True)

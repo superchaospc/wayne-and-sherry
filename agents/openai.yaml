@@ -1,7 +1,7 @@
 interface:
   display_name: "Wayne & Sherry"
-  short_description: "制作双人账号的英文家常菜短片，按画面选用 Sherry 或 Wayne 配音，保留原画面方向"
-  default_prompt: "用 $wayne-and-sherry 制作这条抖音的英文成片、海报和双人账号发布文案。"
+  short_description: "制作 Wayne 挑战 Sherry 做菜的英文短片、实拍封面和发布文案"
+  default_prompt: "用 $wayne-and-sherry 制作这条抖音的英文成片、海报和发布文案。旁白和 TXT 简介都讲 Wayne 挑战 Sherry 做这道菜的故事。"
 
 policy:
   allow_implicit_invocation: false

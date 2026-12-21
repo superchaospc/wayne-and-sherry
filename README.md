@@ -19,12 +19,16 @@
 
 ## 每集第一句和最后两句
 
-第一句由配音人说出对方今天的请求或挑战，后半句根据实拍菜品和做法变化。
+每集由 **Wayne 挑战 Sherry 做一道菜**。开场说清今天的挑战，中间跟着动作讲 Sherry 怎么做，最后让成品回答开头的问题。配音人可以换，挑战方向始终相同。
 
-| 配音 | 开场 | 示例 |
-|---|---|---|
-| Sherry | **Today, Wayne …** | Today, Wayne asked me to make his favorite scallion pancakes. |
-| Wayne | **Today, Sherry …** | Today, Sherry challenged me to make noodles with just two ingredients. |
+| 配音 | 开场示例 |
+|---|---|
+| Sherry | Today, Wayne challenged me to make crispy tofu without deep-frying it. |
+| Wayne | Today, I challenged Sherry to make crispy tofu without deep-frying it. |
+
+Sherry 的旁白和字幕只在开场提一次 Wayne。`Title and Description.txt` 的简介用双人账号的口吻写同一场挑战。例如这一集可以写成下面这样。
+
+> Wayne challenged Sherry to make crispy tofu without deep-frying it. She dusted each cube with cornstarch and pan-fried it until the edges turned golden. Listen to that first crunch!
 
 每集最后两句固定为 **Done and dusted.** 和 **Out of this world!** 分开配音、分两条显示字幕，第二句落在成品特写上，一直显示到尾帧。
 
@@ -65,7 +69,7 @@ python scripts/episode.py --voice wayne --mirror
 - [SKILL.md](SKILL.md) 给出创作规则及两种旁白的开场方式。
 - [制作与验收](references/production.md) 包含逐帧区域地图、HitPaw 回贴、字幕 JSON、渲染和文件验收命令。追踪、蒙版、配音及听审需要结合每集真实素材完成。
 - `scripts/covers.py` 使用直立 Anton 排版，输出两张实拍封面和可选裁切预览。视频底部署名为 `Wayne & Sherry | Chinese Home Cooking`，使用 31 像素 Caveat Brush，单行居中。
-- `scripts/verify_delivery.py` 用 `--episode work/episode.json` 按工单核对开场人名和固定结尾，同时检查成片解码、音画时长、字幕、封面、双人文案及 SHA-256 清单。
+- `scripts/verify_delivery.py` 用 `--episode work/episode.json` 按工单核对挑战开场和固定结尾，同时检查成片解码、音画时长、字幕、封面、双人文案及 SHA-256 清单。
 
 ## 许可
 

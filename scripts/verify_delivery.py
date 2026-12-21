@@ -11,7 +11,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from continuous_subtitles import ass_events, parse_time
-from episode import ENDING, PARTNER, opening_prefix
+from episode import ENDING, OPENINGS, opening_prefix
 
 
 def probe(path):
@@ -96,7 +96,7 @@ def dialogue_voice(order=None, voice=None):
             raise ValueError("Supply --episode or --voice to verify the opening")
         return voice
     row = json.loads(order.read_text(encoding="utf-8"))
-    if not isinstance(row, dict) or row.get("voice") not in tuple(PARTNER):
+    if not isinstance(row, dict) or row.get("voice") not in tuple(OPENINGS):
         raise ValueError("Expected a work order with a sherry or wayne voice")
     if row.get("opening_prefix", opening_prefix(row["voice"])) != opening_prefix(row["voice"]):
         raise ValueError("The work order opening does not match the narrator")
@@ -109,9 +109,10 @@ def check_dialogue(cues, voice):
     opening = " ".join(lines[:-2])
     expected_start = opening_prefix(voice)
     prefix = expected_start.upper()
-    if (not opening.startswith(prefix + " ") or
-            re.match(re.escape(prefix) + r" AND I\b", opening)):
-        raise ValueError(f"Start with '{expected_start} ...' and {PARTNER[voice]}'s request or challenge")
+    if not opening.startswith(prefix + " "):
+        raise ValueError(f"Start with '{expected_start} ...' and the cooking challenge")
+    if voice == "sherry" and len(re.findall(r"\bWAYNE\b", opening)) != 1:
+        raise ValueError("Sherry should name Wayne only once, in the opening")
     expected = [line.rstrip(".!").upper() for line in ENDING]
     if lines[-2:] != expected:
         raise ValueError("End with separate captions: " + " / ".join(expected))
@@ -134,16 +135,21 @@ def poster(path, size):
     return f"JPEG {size[0]}x{size[1]}"
 
 
-def copy_txt(path, required_tags=("#chinesefood", "#cooking", "#recipe")):
+def copy_txt(path, required_tags=("#chinesefood", "#cooking", "#recipe"), *, legacy=False):
     lines = path.read_text(encoding="utf-8-sig").rstrip().splitlines()
     if not lines or not lines[0].strip():
         raise ValueError("The first line must contain the episode title")
     if len(lines) < 5 or lines[1].strip() or lines[-2].strip():
         raise ValueError("Separate the title, body and final hashtag line with blank lines")
-    if not any(line.strip() for line in lines[2:-2]):
+    body = " ".join(" ".join(lines[2:-2]).split())
+    if not body:
         raise ValueError("Missing description body")
     if re.search(r"(?i)\balone\b|#\w*alone", " ".join(lines)):
         raise ValueError("Remove legacy single-person branding from social copy")
+    if not legacy and not re.search(
+            r"\bwayne(?: (?:challenged|challenges) sherry to |['’]s challenge for sherry\b\W+)\w",
+            body, re.I):
+        raise ValueError("Describe Wayne's challenge for Sherry in the description body")
     title = lines[0].strip()
     if not re.search(r"(?i)wayne\s*(?:&|and)\s*sherry", title):
         raise ValueError("Include Wayne & Sherry in the title")
@@ -200,9 +206,11 @@ def main():
     parser.add_argument("--copy-txt", help="Social copy TXT; auto-detected if 'Title and Description.txt' exists")
     dialogue = parser.add_mutually_exclusive_group()
     dialogue.add_argument("--episode", type=Path, help="Read the narrator from the episode JSON")
-    dialogue.add_argument("--voice", choices=PARTNER, help="Narrator for a standalone check")
+    dialogue.add_argument("--voice", choices=OPENINGS, help="Narrator for a standalone check")
     dialogue.add_argument("--legacy-dialogue", action="store_true",
                           help="Preserve existing dialogue for partial revisions of older episodes")
+    parser.add_argument("--legacy-copy", action="store_true",
+                        help="Preserve the original description on partial revisions of older episodes")
     parser.add_argument("--manifest", help="Default SHA256SUMS.txt or SHA256SUMS")
     parser.add_argument("--json", nargs="?", const="-", metavar="FILE", help="Write JSON (default stdout)")
     args = parser.parse_args()
@@ -261,7 +269,7 @@ def main():
         check("poster_" + ratio, cover_check)
     copy_path = folder / (args.copy_txt or "Title and Description.txt")
     required.append(copy_path)
-    check("social_copy", lambda: copy_txt(copy_path))
+    check("social_copy", lambda: copy_txt(copy_path, legacy=args.legacy_copy))
     manifest = folder / (args.manifest or ("SHA256SUMS" if (folder / "SHA256SUMS").is_file()
                                           and not (folder / "SHA256SUMS.txt").is_file() else "SHA256SUMS.txt"))
     check("sha256", lambda: hashes(folder, manifest, required))
