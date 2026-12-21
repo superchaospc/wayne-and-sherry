@@ -1,6 +1,6 @@
 # Wayne & Sherry · Chinese Home Cooking
 
-为 **Wayne & Sherry** 双人账号制作英文家常菜短片的 Codex / Antigravity 技能。它把动态文字清理、英文配音、原位字幕、实拍封面和交付校验放在同一套流程里。可以只改封面或文案，也可以制作整条视频。
+为 **Wayne & Sherry** 双人账号制作英文家常菜短片的 Codex / Antigravity / Claude Code 技能。它把动态文字清理、英文配音、原位字幕、实拍封面和交付校验放在同一套流程里。可以只改封面或文案，也可以制作整条视频。
 
 ## 怎么用
 
@@ -28,7 +28,7 @@
 
 每集最后两句固定为 **Done and dusted.** 和 **Out of this world!** 分开配音、分两条显示字幕，第二句落在成品特写上，一直显示到尾帧。
 
-所有新做菜视频默认用同一首 ElevenLabs 纯音乐 **Wok and Roll**。两种旁白、所有片长都沿用这首。片长超过 80 秒时按节拍循环。制作机从 `~/Music/Wayne Cooking/Wok and Roll.mp3` 读取已授权的私有母带，公开下载包不含音频。另选音乐可加 `--music 路径`，不加配乐可用 `--no-music`。
+所有新做菜视频默认用同一首 ElevenLabs 纯音乐 **Sunday Kitchen**。两种旁白、所有片长都沿用这首。保持原速 108 BPM。短片按时长淡出，长片按乐句衔接，避免重复尾音。制作机从 `~/Music/Wayne Cooking/Sunday Kitchen.mp3` 读取已授权的私有母带，公开下载包不含音频。另选音乐可加 `--music 路径`，不加配乐可用 `--no-music`。
 
 动态水印一律使用 **HitPaw Watermark Remover**，包括会移动的半透明文字和账号名。普通中文字幕根据底条和描边另选工具。
 
@@ -37,14 +37,15 @@
 下载 [Release](https://github.com/superchaospc/wayne-and-sherry/releases/latest) 解压到同名目录，或在 macOS 上执行以下命令。已有同名安装时先核对原目录，保留个人设置。
 
 ```bash
-mkdir -p ~/Projects ~/.codex/skills ~/.gemini/config/skills
+mkdir -p ~/Projects ~/.codex/skills ~/.gemini/config/skills ~/.claude/skills
 git clone https://github.com/superchaospc/wayne-and-sherry.git ~/Projects/wayne-and-sherry
 cd ~/Projects/wayne-and-sherry
 ln -s "$PWD" ~/.codex/skills/wayne-and-sherry
 ln -s "$PWD" ~/.gemini/config/skills/wayne-and-sherry
+ln -s "$PWD" ~/.claude/skills/wayne-and-sherry
 ```
 
-将[抖音选择规则](references/douyin-routing.md)合并到 Codex 的 `~/.codex/AGENTS.md` 和 Antigravity 的 `~/.gemini/GEMINI.md`，让它优先于旧的自动分流。重新打开会话即可用 `$wayne-and-sherry` 点名。单独安装技能不会改写其他技能或全局设置。
+将[抖音选择规则](references/douyin-routing.md)合并到 Codex 的 `~/.codex/AGENTS.md`、Antigravity 的 `~/.gemini/GEMINI.md` 和 Claude Code 的 `~/.claude/CLAUDE.md`，让它优先于旧的自动分流。重新打开会话即可用 `$wayne-and-sherry` 点名。单独安装技能不会改写其他技能或全局设置。
 
 ## 运行与测试
 

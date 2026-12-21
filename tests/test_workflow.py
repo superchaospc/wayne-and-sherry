@@ -23,7 +23,7 @@ class Workflow(unittest.TestCase):
             row = episode(options)
             self.assertEqual((row["voice"],row["mirror"]), (voice,mirror))
             self.assertEqual(row["clean_plate_filter"], "hflip" if mirror else "null")
-            self.assertEqual(row["music"], "~/Music/Wayne Cooking/Wok and Roll.mp3")
+            self.assertEqual(row["music"], "~/Music/Wayne Cooking/Sunday Kitchen.mp3")
             self.assertEqual(row["dynamic_watermark_tool"], "Watermark Remover")
             partner = "Sherry" if voice == "wayne" else "Wayne"
             self.assertEqual(row["opening_prefix"], f"Today, {partner}")
@@ -91,15 +91,43 @@ class Workflow(unittest.TestCase):
     def test_music_overrides(self):
         self.assertIsNone(episode(["--no-music"])["music"])
         self.assertEqual(episode(["--music", "custom.wav"])["music"], "custom.wav")
-        self.assertTrue(episode([])["music"].endswith("Wok and Roll.mp3"))
+        self.assertTrue(episode([])["music"].endswith("Sunday Kitchen.mp3"))
 
     def test_music_length(self):
-        from prepare_music import filters
-        for seconds in (15.5, 80, 178, 180, 241):
-            self.assertIn(f"atrim=end_sample={round(seconds * 48000)},", filters(seconds))
+        from array import array
+        from unittest.mock import patch
+        import prepare_music as music
+        # Use a small synthetic stereo track so tests require no private audio.
+        with patch.object(music, "RATE", 360), patch.object(music, "CROSSFADE", 20):
+            source = array("f", [0.25, -0.25]) * (69 * music.RATE)
+            at = round(music.FINAL_BAR * music.BAR * music.RATE)
+            source[2 * at] = 1.0  # unique last chord
+            for seconds in (0.01, 15.5, 62.2, 64, 68.45, 80, 178, 180, 241):
+                bed = music.arrange(source, music.samples(seconds))
+                self.assertEqual(len(bed), 2 * round(seconds * music.RATE))
+                self.assertEqual(list(bed[-2:]), [0, 0])
+                self.assertEqual(list(bed[:2]), [0.25, -0.25])
+                if seconds == 68.45:
+                    self.assertEqual(bed.index(1.0), 2 * round(30 * music.BAR * music.RATE))
+                if seconds >= 68.45:
+                    self.assertLessEqual(bed.count(1.0), 1)
         for seconds in (0, -1, float("nan"), float("inf")):
             with self.assertRaises(ValueError):
-                filters(seconds)
+                music.samples(seconds)
+
+    def test_wrong_master_is_rejected(self):
+        from unittest.mock import patch
+        import prepare_music as music
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "Sunday Kitchen.mp3"
+            dest = Path(folder) / "music.wav"
+            with patch.object(music, "MASTER", str(path)):
+                with self.assertRaises(SystemExit):
+                    music.prepare(15, dest)
+                path.write_bytes(b"wrong track")
+                with self.assertRaises(SystemExit):
+                    music.prepare(15, dest)
+                self.assertFalse(dest.exists())
 
     def test_track_preserves_unmasked_pixels_and_orientation(self):
         with TemporaryDirectory() as folder:

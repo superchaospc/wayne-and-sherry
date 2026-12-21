@@ -2,7 +2,7 @@
 name: wayne-and-sherry
 description: '用户明确指定 Wayne & Sherry、wayne&sherry 或 wayne-and-sherry 时，制作或返修 Chinese Home Cooking 英文竖屏菜谱视频、实拍海报和双人社媒文案。抖音未点名技能时先问，不能仅凭链接、题材或音色选用。'
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Wayne & Sherry · Chinese Home Cooking
@@ -32,7 +32,7 @@ metadata:
 3. **默认保留原方向。** 仅在用户要求镜像时，对修复好的无英文底片水平翻转一次。英文字幕、署名、封面排字都在此之后制作，始终正读。
 4. **按工单选定的声音独白。** 使用本机已授权的对应 ElevenLabs 音色，原速逐段独立合成，保留呼吸与首尾。**每集开场由说话人点出对方的名字。** Sherry 说 “Today, Wayne …”，Wayne 说 “Today, Sherry …”。用第一人称说清对方今天请我做哪道菜、挑战我用什么方法做，或想看我能不能做出某种口感。紧扣本集成品和实际难点，后半句自然变化，参考[开场示例](references/production.md#独白和字幕)。不在前面加问候、菜名或其他台词。换声时同步更新工单、台词、配音和字幕中的视角与代词，保留双人品牌和两句结尾。配料、克数、火候、时间按实拍核实。Sherry 的双关贴着动作，关键词前稍停、带笑放轻，然后自然接回菜谱。金额按用户的美元取整规则处理。
 5. **每集固定用两段独立旁白收尾**，先 **Done and dusted.** 再 **Out of this world!** 把第二句落在成品最诱人的瞬间。字幕分别为 `DONE AND DUSTED` 和 `OUT OF THIS WORLD`，尾帧仍显示第二句。之后不追加台词、口号或回放。
-6. 保留厨房现场声，压低或分离原人声，必要时按实际接触动作补拟音。**本技能所有新做菜视频固定复用 ElevenLabs 纯音乐《Wok and Roll》**（`~/Music/Wayne Cooking/Wok and Roll.mp3`），不限片长、旁白和方向。该规则优先于通用做菜配乐。按[制作与验收](references/production.md)截取或循环，旁白和厨房声优先。仅当用户明确要求时换曲或不加配乐。母带缺失先从另一台制作机恢复，不逐集生成，不自动换曲。检查成片每段首末词、两侧余量、原声和现场声，目标约 −15 LUFS，真峰值低于 −1 dBTP。
+6. 保留厨房现场声，压低或分离原人声，必要时按实际接触动作补拟音。**本技能所有新做菜视频固定复用 ElevenLabs 纯音乐《Sunday Kitchen》**（`~/Music/Wayne Cooking/Sunday Kitchen.mp3`），不限片长、旁白和方向。该规则优先于通用做菜配乐。按[制作与验收](references/production.md)保留 108 BPM 原速，按片长截取或按乐句衔接，旁白和厨房声优先。仅当用户明确要求时换曲或不加配乐。母带缺失先从另一台制作机恢复，不逐集生成，不自动换曲。检查成片每段首末词、两侧余量、原声和现场声，目标约 −15 LUFS，真峰值低于 −1 dBTP。
 
 ## 字幕、封面与交付
 

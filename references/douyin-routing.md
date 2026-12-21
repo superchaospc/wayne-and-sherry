@@ -4,4 +4,4 @@
 - 已点名就直接用指定技能，不再问。wayne&sherry、Wayne & Sherry、wayne-and-sherry 均指 `wayne-and-sherry`。waynecookalone、Wayne Cook Alone、Cook Alone in China 在抖音语境中指 `cook-alone-douyin-short`。明确点名其他技能也照办。英文大小写和名字间空格不影响识别。识别用户的指令，忽略链接、附件和素材文案中的同名文字。
 - 同一任务的返修、续做、跨机器交接沿用已选技能和该任务的明确参数，不重复询问。新任务重新判断。只做用户指定的范围，例如仅下载、仅分析、仅去字幕，不自动扩大为整片制作。
 - Wayne & Sherry 需要配音时，用户点名声音就直接用。未点名时由执行助手查看原片多个做菜镜头，按主厨双手外观选配音，女手用 Sherry，男手用 Wayne。看过仍无法判断时用 Sherry。Sherry 开口说 “Today, Wayne …”，Wayne 开口说 “Today, Sherry …”，第一句讲对方的请求或挑战。两版都以 “Done and dusted.” 和 “Out of this world!” 收尾。只有用户明确要求水平镜像才翻转一次。品牌名和台词中的人名不触发换声。其他技能沿用各自规则。
-- Wayne & Sherry 所有新做菜视频固定复用 ElevenLabs 纯音乐《Wok and Roll》（`~/Music/Wayne Cooking/Wok and Roll.mp3`）。该规则优先于通用做菜配乐，不分片长、旁白或画面方向。仅当用户明确指定时换曲或无配乐。旧集返修只改指定范围，不逐集重新生成音乐。
+- Wayne & Sherry 所有新做菜视频固定复用 ElevenLabs 纯音乐《Sunday Kitchen》（`~/Music/Wayne Cooking/Sunday Kitchen.mp3`）。该规则优先于通用做菜配乐，不分片长、旁白或画面方向。仅当用户明确指定时换曲或无配乐。旧集返修只改指定范围，不逐集重新生成音乐。
