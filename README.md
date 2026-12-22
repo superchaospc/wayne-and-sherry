@@ -82,7 +82,7 @@ python scripts/episode.py --voice wayne --mirror
 - [选声和工单](references/production.md#选声和工单)说明抽帧、查看素材和确定配音的步骤。`hand_review.py` 生成九宫格，由助手看图选声。裸跑 `episode.py` 只生成待看片工单。
 - [SKILL.md](SKILL.md) 给出创作规则及两种旁白的开场方式。
 - [制作与验收](references/production.md) 包含逐帧区域地图、HitPaw 回贴、字幕 JSON、渲染和文件验收命令。追踪、蒙版、配音及听审需要结合每集真实素材完成。
-- `scripts/covers.py` 使用直立 Anton 排版，输出两张实拍封面和可选裁切预览。两版第一行均为 `WAYNE & SHERRY`，第二行均为 `CHINESE COOKING CHALLENGE`。视频底部署名为 `Wayne & Sherry Cooking Challenge`，使用 31 像素 Caveat Brush，单行居中。
+- `scripts/covers.py` 使用直立 Anton 排版，输出两张实拍封面和可选裁切预览。两版第一行均为 `WAYNE & SHERRY`，第二行均为 `CHINESE COOKING CHALLENGE`。视频底部署名为 `Wayne & Sherry Chinese Cooking Challenge`，使用 31 像素 Caveat Brush，白色、50% 不透明度，单行居中。
 - `scripts/verify_delivery.py` 用 `--episode work/episode.json` 按工单核对挑战开场和固定结尾，同时检查成片解码、音画时长、字幕、封面、双人文案及 SHA-256 清单。
 
 ## 许可

@@ -103,7 +103,7 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 ]}
 ```
 
-若左上另有配料表，设置 fps、ingredient_x、下方口播 cy 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名使用 `Wayne & Sherry Cooking Challenge`，不加竖线。两种比例海报第一行均为 `WAYNE & SHERRY`，第二行均为 `CHINESE COOKING CHALLENGE`，保留两侧细线。使用随附透明 PNG，或运行 `python scripts/make_watermark.py` 重新生成。脚本在 2 倍分辨率使用 62 像素，成片为 31 像素，维持原生尺寸。单行居中，默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。
+若左上另有配料表，设置 fps、ingredient_x、下方口播 cy 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名使用 `Wayne & Sherry Chinese Cooking Challenge`，不加竖线。两种比例海报第一行均为 `WAYNE & SHERRY`，第二行均为 `CHINESE COOKING CHALLENGE`，保留两侧细线。新片使用当前技能目录下的 `assets/wayne-and-sherry.png`。核对工单中的 `watermark_text` 与成片底部文字，确认 Chinese 清晰完整，且没有重复署名。若需重建，运行 `python scripts/make_watermark.py` 重新生成。脚本在 2 倍分辨率使用 62 像素，成片为 31 像素，维持原生尺寸。白色、50% 不透明度，单行居中，文字约占画宽 43%，默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。
 
 ```bash
 mkdir -p work/final

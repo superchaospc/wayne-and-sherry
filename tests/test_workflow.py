@@ -203,7 +203,7 @@ class Workflow(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         row = episode([])
         self.assertEqual(row["brand"], "Wayne & Sherry")
-        self.assertEqual(row["watermark_text"], "Wayne & Sherry Cooking Challenge")
+        self.assertEqual(row["watermark_text"], "Wayne & Sherry Chinese Cooking Challenge")
         self.assertEqual(row["watermark_font_px"], 31)
         with TemporaryDirectory() as folder:
             output = Path(folder) / "signature.png"
@@ -211,11 +211,19 @@ class Workflow(unittest.TestCase):
                             "--output", str(output)], check=True)
             with Image.open(root/"assets/wayne-and-sherry.png") as logo, Image.open(output) as rebuilt:
                 self.assertEqual(logo.mode, "RGBA")
-                self.assertLess(logo.width, 1080 * 0.45)
+                self.assertLess(logo.width, 1080 * 0.5)
+                self.assertEqual(logo.getchannel("A").getextrema(), (0, 128))
                 self.assertLess(abs(logo.width - rebuilt.width), 4)
                 self.assertLess(abs(logo.height - rebuilt.height), 4)
                 ink = logo.getchannel("A").point(lambda a: 255 if a >= 90 else 0).getbbox()
-                self.assertTrue(365 <= ink[2] - ink[0] <= 389)
+                self.assertTrue(0.42 <= (ink[2] - ink[0]) / 1080 <= 0.44)
+                self.assertAlmostEqual((ink[0] + ink[2]) / 2, logo.width / 2, delta=2)
+
+    def test_signature_matches_cover_for_both_narrators(self):
+        for voice in ("wayne", "sherry"):
+            row = episode(["--voice", voice])
+            expected = row["brand"] + " " + row["cover_subtitle"].title()
+            self.assertEqual(row["watermark_text"], expected)
 
     def test_copy(self):
         with TemporaryDirectory() as folder:
