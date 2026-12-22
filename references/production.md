@@ -54,7 +54,7 @@ encode() {
 decode work/locked.mp4 | python scripts/regions.py work/map.jsonl | encode 1080x352 null work/packed.mp4
 ```
 
-取回 HitPaw 结果后核查尺寸、时间戳、帧序、帧数及是否存在首尾重复。对照原片使用实际字形、描边和局部差异生成蒙版，排除背景运动及压缩噪声。回贴按地图顺序执行。返回区域若有残笔，只在对应帧的笔画区域做本地小范围修补并复核。不允许用整条模糊遮挡。以下从原方向重建，镜像选择仅在这一步应用一次。
+取回 HitPaw 结果后核查尺寸、时间戳、帧序、帧数及是否存在首尾重复。对照原片使用实际字形、描边和局部差异生成蒙版，排除背景运动及压缩噪声。回贴按地图顺序执行。返回区域若有残笔，先核对原帧、HitPaw 返回帧和回贴蒙版，调整回贴范围并复核。去字幕只用 HitPaw，不擅自改用其他修复工具或重复提交。不允许用整条模糊遮挡。以下从原方向重建，镜像选择仅在这一步应用一次。
 
 ```bash
 decode work/returned.mp4 > work/returned.yuv
@@ -83,6 +83,7 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 
 - Sherry 配音用 **Today, Wayne challenged me to …**。例如 “Today, Wayne challenged me to make scallion pancakes.” 或 “Today, Wayne challenged me to make crispy tofu without deep-frying it.”
 - Wayne 配音用 **Today, Sherry challenged me to …**。例如 “Today, Sherry challenged me to make crispy tofu without deep-frying it.” 接着用 I / my 讲自己怎么做。
+- 挑战首句后只接一句简短的点评或双关，然后立即开始做。粗剪时确认下一镜就是第一步实际操作，复核成片转写，避免再插入成品预告或第二句铺垫。按实际读音落剪，不固定秒数。
 - 以豆腐为例，拍到裹粉、平底锅煎和掰开时，两种旁白都可以接 “A thin coat of cornstarch is the trick. I let each side turn golden before I flip it.” 掰开时接 “Hear that crunch? Still soft inside.” 让动作和成品回应开场，不必反复说 challenge。
 - Sherry 只在首句说一次 Wayne。后续旁白、双关和字幕都不再点名。交付前分别查成片转写与英文字幕，封面、署名和发布文案不计入次数。
 
@@ -147,7 +148,7 @@ cp work/art/Cover-3x4.jpg work/art/Cover-9x16.jpg work/final/
 
 验收脚本按工单或指定配音人核对正文中的挑战方向。交付前人工对照开场、做法、成品、英文字幕和 TXT，确认同一道菜、同一个挑战，结果有实拍依据。
 
-加入验收报告，记录关键剪点、音色、方向、修复记录、实际费用、帧数、音画时长和需说明的瑕疵。目录仅放定稿文件。按当地交付约定命名 MP4，若有多个版本分开验收。
+加入验收报告，记录关键剪点、音色、方向、修复记录、实际费用、帧数、音画时长和需说明的瑕疵。目录仅放定稿文件。按当地交付约定命名 MP4，若用户要求多个版本并存，分别验收。
 
 ```bash
 (cd work/final && shasum -a 256 ./*.mp4 ./*.jpg ./*.srt ./*.ass "Title and Description.txt" 验收报告.txt > SHA256SUMS.txt)
@@ -155,3 +156,11 @@ python scripts/verify_delivery.py work/final --episode work/episode.json --json 
 ```
 
 双机工作流按两台设备本地配置确认移动盘真实挂载与卷标识，分别复制同一份定稿目录。逐盘执行 `shasum -a 256 -c SHA256SUMS.txt` 并比对清单本身。若缺盘，如实标明待同步的设备，不回落到系统盘。交付时给出路径与验收结果。
+
+## 新版替换旧版
+
+1. 通过来源作品 ID、原片校验值或明确的返修记录确认同一集，记录本次被替代的交付目录和清单。不要按菜名、日期、后缀或修改时间批量清理。
+2. 在工作区组装完整新版。局部返修也带上未改动的定稿文件，重新生成清单并运行验收。新版缺文件、未通过验收或交付盘未全部就绪时，保留旧版并说明待办。
+3. 将新版暂存到每个交付盘，逐盘校验 SHA-256 并比对清单。核验通过后切换为新版，再复核最终路径。若使用自动同步，将对应来源更新为新版，避免旧文件回流。
+4. 各盘新版都核验通过后，只清理明确被替代的旧版交付文件和空目录。原目录更新时保护新版同名文件。保留不同集、用户明确要求并存的版本、同版的多种画幅和语言、用户另加的文件，以及工作区的原片、工程、底片和回执。
+5. 复查各盘只剩本次应交付的版本，交付时链接最新版。若有缺盘或校验失败，恢复后先补齐核验再清理。

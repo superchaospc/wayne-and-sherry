@@ -35,6 +35,22 @@ class Workflow(unittest.TestCase):
                           row["description_brief"])
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
 
+    def test_short_opening_for_either_narrator(self):
+        for voice in ("sherry", "wayne"):
+            brief = episode(["--voice", voice])["opening_brief"]
+            self.assertIn("one short remark", brief)
+            self.assertIn("straight to the first cooking step", brief)
+
+    def test_revision_instructions_survive_voice_selection(self):
+        for args in ([], ["--hands", "male"], ["--voice", "sherry", "--mirror"]):
+            row = episode(args)
+            self.assertEqual(row["hard_subtitle_provider"], "HitPaw")
+            brief = row["revision_brief"]
+            self.assertIn("latest delivery for this episode", brief)
+            self.assertIn("SHA-256 manifest on every delivery drive before removing", brief)
+            self.assertIn("Preserve sources, project files", brief)
+            self.assertIn("versions requested side by side", brief)
+
     def test_humor_follows_the_actual_narrator(self):
         self.assertIsNone(episode([])["humor_brief"])
         for voice, hands, style in [("sherry", "female", "with a smile"),

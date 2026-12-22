@@ -52,6 +52,7 @@ def episode(options=None):
     description = None
     if voice:
         brief = (f"Speak as {voice.title()}. Start with '{opening_prefix(voice)} ...' and name the dish. "
+                 "Follow the challenge with one short remark, then cut straight to the first cooking step. "
                  "Describe your own steps in the first person. Show how the dish turns out. "
                  "Use only challenges supported by the footage.")
         if voice == "sherry":
@@ -68,6 +69,12 @@ def episode(options=None):
         "voice": voice,
         "voice_source": reason,
         "music": args.music,
+        "hard_subtitle_provider": "HitPaw",
+        "revision_brief": (
+            "Keep the latest delivery for this episode. Verify the complete replacement and "
+            "its SHA-256 manifest on every delivery drive before removing superseded files. "
+            "Preserve sources, project files and any versions requested side by side."
+        ),
         "dynamic_watermark_tool": "Watermark Remover",
         "mirror": args.mirror,
         "clean_plate_filter": "hflip" if args.mirror else "null",
