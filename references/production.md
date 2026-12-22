@@ -8,6 +8,13 @@
 2. 有双机设置时，优先通过 Mac mini 上的 Codex 在 Mini 本机操作 HitPaw。不要在 MacBook 打开屏幕共享。先核查原片、Mini 上的现有作业和回执，防止并发重复提交。不得把用户的本机授权、密钥、音色 ID 或设备标识写入版本库。
 3. 实测源时间戳。不要用假定帧率给变帧率片强制编号。下面的区域脚本仅用于已锁定、逐帧对齐的 CFR、8 位 YUV420P 底片。保留有效动作和真实厨房声，避免把片头静帧误判为第一段动作。审片记录任何剪点。
 
+## 开场选镜与验收
+
+1. 通看原片，尤其看出锅、装盘和片尾。从整盘、整碗或整锅成品端出、摆上桌的实拍镜头里选最清楚的一镜（money shot）。从成品已入画、还能看清端放动作的位置起剪，保留落稳的瞬间。记录原片入出帧或时间码。
+2. 这段放在成片第零帧，挑战首句随画面开始。想展示松软、酥脆或拉丝，再接与台词对应的细节。不要把静态封面、备料、掰开或试吃放到端菜之前。原片没拍端菜时，改用最清楚的完整成品动态镜头，并在验收报告说明选用依据。
+3. 从原时间线移用镜头，避免为了开场重复回放或延长预告。保留成品收尾，现场声跟镜头移动。换声、镜像、片长和菜品都不改变选镜顺序。只改文案、封面等局部返修时保留已确认的剪辑。
+4. 粗剪时看第一帧并播放第一镜，确认先看见整道成品、再看细节。复核挑战首句和一句短评后直接进入实操。交付前从最终 MP4 再看一次这两个切点，记录第一镜内容和开始做菜的时间。
+
 ## 选声和工单
 
 1. 当集明确点名配音人，直接运行 `python scripts/episode.py --voice wayne > work/episode.json` 或把 `wayne` 换成 `sherry`。仅换声时保留原工单的镜像、音乐及其他参数。配音人优先于手部观感。
@@ -79,7 +86,7 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 
 ## 独白和字幕
 
-谁配音，谁就接受对方的做菜挑战。即使第一帧是成品特写，也直接说挑战，不加问候。先看成品，再找实拍能证明的难点。只有菜名也够用，不额外编造难度。
+谁配音，谁就接受对方的做菜挑战。整道成品端上桌时直接说挑战，不加问候。先看成品，再找实拍能证明的难点。只有菜名也够用，不额外编造难度。
 
 - Sherry 配音用 **Today, Wayne challenged me to …**。例如 “Today, Wayne challenged me to make scallion pancakes.” 或 “Today, Wayne challenged me to make crispy tofu without deep-frying it.”
 - Wayne 配音用 **Today, Sherry challenged me to …**。例如 “Today, Sherry challenged me to make crispy tofu without deep-frying it.” 接着用 I / my 讲自己怎么做。

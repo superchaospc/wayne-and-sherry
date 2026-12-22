@@ -35,6 +35,17 @@ class Workflow(unittest.TestCase):
                           row["description_brief"])
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
 
+    def test_serving_shot_opens_every_cut(self):
+        for options in ([], ["--voice", "wayne"], ["--voice", "sherry", "--mirror"],
+                        ["--hands", "male"], ["--hands", "female"], ["--hands", "unclear"]):
+            with self.subTest(options=options):
+                brief = episode(options)["opening_brief"]
+                self.assertTrue(brief.startswith("Open on the finished dish being brought to the table"))
+                self.assertIn("frame zero, before any detail shots", brief)
+                self.assertIn("If no serving shot exists", brief)
+                self.assertIn("moving shot of the whole finished dish", brief)
+                self.assertIn("Check the first shot in the final video", brief)
+
     def test_short_opening_for_either_narrator(self):
         for voice in ("sherry", "wayne"):
             brief = episode(["--voice", voice])["opening_brief"]

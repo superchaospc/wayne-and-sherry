@@ -1,7 +1,7 @@
 interface:
   display_name: "Wayne & Sherry"
   short_description: "制作 Wayne 和 Sherry 互相挑战做菜的英文短片、实拍封面和发布文案"
-  default_prompt: "用 $wayne-and-sherry 制作这条抖音的英文成片、海报和发布文案。谁配音，谁就接受对方的做菜挑战。Sherry 和 Wayne 都按实拍动作和自己的口吻现写适度的成人双关。旁白、字幕和 TXT 简介里的角色要一致。"
+  default_prompt: "用 $wayne-and-sherry 制作这条抖音的英文成片、海报和发布文案。第一镜用整道成品端上桌的实拍镜头，没拍到端菜时选完整成品动态镜头。谁配音，谁就接受对方的做菜挑战。Sherry 和 Wayne 都按实拍动作和自己的口吻现写适度的成人双关。旁白、字幕和 TXT 简介里的角色要一致。"
 
 policy:
   allow_implicit_invocation: false

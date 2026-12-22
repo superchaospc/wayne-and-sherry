@@ -8,6 +8,12 @@ from branding import COVER_SUBTITLE, WATERMARK
 CHALLENGER = {"sherry": "Wayne", "wayne": "Sherry"}
 HAND_VOICE = {"female": "sherry", "male": "wayne", "unclear": "sherry"}
 ENDING = ("Done and dusted.", "Out of this world!")
+FIRST_SHOT = (
+    "Open on the finished dish being brought to the table (money shot). "
+    "Show the whole dish from frame zero, before any detail shots. "
+    "If no serving shot exists, use the clearest moving shot of the whole finished dish. "
+    "Check the first shot in the final video and record the source timecode."
+)
 
 
 HUMOR_STYLE = {
@@ -80,7 +86,7 @@ def episode(options=None):
         "clean_plate_filter": "hflip" if args.mirror else "null",
         "opening_subject": CHALLENGER.get(voice),
         "opening_prefix": opening_prefix(voice) if voice else None,
-        "opening_brief": brief,
+        "opening_brief": FIRST_SHOT + " " + brief,
         "humor_brief": humor_brief(voice),
         "description_brief": description,
         "ending": list(ENDING),
