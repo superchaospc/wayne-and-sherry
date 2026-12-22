@@ -35,7 +35,7 @@ def humor_brief(voice):
 
 
 def opening_prefix(voice):
-    return f"Today, {CHALLENGER[voice]} challenged me to"
+    return f"{CHALLENGER[voice]} challenged me to"
 
 
 def episode(options=None):

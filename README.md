@@ -27,12 +27,12 @@ Sherry 和 Wayne 的各类菜品都默认带适度的成人双关。先看实拍
 
 ## 每集第一句和最后两句
 
-**谁配音，谁就接下对方的挑战。** 第一句说清今天的挑战，再接一句简短的点评或双关，立即进入第一步实际操作。中间跟着动作讲自己怎么做，最后让成品回答开头的问题。换配音时，旁白、字幕和 TXT 简介一起对调角色。
+**谁配音，谁就接下对方的挑战。** 旁白和字幕都从对方的名字开始，第一句说清挑战，再接一句简短的点评或双关，立即进入第一步实际操作。中间跟着动作讲自己怎么做，最后让成品回答开头的问题。换配音时，旁白、字幕和 TXT 简介一起对调角色。
 
 | 配音 | 开场示例 |
 |---|---|
-| Sherry | Today, Wayne challenged me to make crispy tofu without deep-frying it. |
-| Wayne | Today, Sherry challenged me to make crispy tofu without deep-frying it. |
+| Sherry | Wayne challenged me to make crispy tofu without deep-frying it. |
+| Wayne | Sherry challenged me to make crispy tofu without deep-frying it. |
 
 Sherry 的旁白和字幕只在开场提一次 Wayne。`Title and Description.txt` 的简介用双人账号的口吻写同一场挑战。根据配音人选择对应的写法。
 

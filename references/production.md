@@ -86,10 +86,10 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 
 ## 独白和字幕
 
-谁配音，谁就接受对方的做菜挑战。整道成品端上桌时直接说挑战，不加问候。先看成品，再找实拍能证明的难点。只有菜名也够用，不额外编造难度。
+谁配音，谁就接受对方的做菜挑战。整道成品端上桌时，旁白和字幕都从对方的名字开始，不加 Today 或问候语。交付前核对成片转写和第一条字幕的首词。先看成品，再找实拍能证明的难点。只有菜名也够用，不额外编造难度。
 
-- Sherry 配音用 **Today, Wayne challenged me to …**。例如 “Today, Wayne challenged me to make scallion pancakes.” 或 “Today, Wayne challenged me to make crispy tofu without deep-frying it.”
-- Wayne 配音用 **Today, Sherry challenged me to …**。例如 “Today, Sherry challenged me to make crispy tofu without deep-frying it.” 接着用 I / my 讲自己怎么做。
+- Sherry 配音用 **Wayne challenged me to …**。例如 “Wayne challenged me to make scallion pancakes.” 或 “Wayne challenged me to make crispy tofu without deep-frying it.”
+- Wayne 配音用 **Sherry challenged me to …**。例如 “Sherry challenged me to make crispy tofu without deep-frying it.” 接着用 I / my 讲自己怎么做。
 - 挑战首句后只接一句简短的点评或双关，然后立即开始做。粗剪时确认下一镜就是第一步实际操作，复核成片转写，避免再插入成品预告或第二句铺垫。按实际读音落剪，不固定秒数。
 - 以豆腐为例，拍到裹粉、平底锅煎和掰开时，两种旁白都可以接 “A thin coat of cornstarch is the trick. I let each side turn golden before I flip it.” 掰开时接 “Hear that crunch? Still soft inside.” 让动作和成品回应开场，不必反复说 challenge。
 - Sherry 只在首句说一次 Wayne。后续旁白、双关和字幕都不再点名。交付前分别查成片转写与英文字幕，封面、署名和发布文案不计入次数。
@@ -102,8 +102,8 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 
 ```json
 {"video_duration":8,"cx":540,"cy":423,"fontsize":70,"cues":[
-  {"start":0,"text":"Today, Wayne"},
-  {"start":1.1,"text":"challenged me to make"},
+  {"start":0,"text":"Wayne challenged me"},
+  {"start":1.1,"text":"to make"},
   {"start":2.3,"text":"scallion pancakes."},
   {"start":4,"text":"Done and dusted."},
   {"start":5.8,"text":"Out of this world!"}

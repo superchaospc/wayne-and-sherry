@@ -25,8 +25,8 @@ class Workflow(unittest.TestCase):
             self.assertEqual(row["clean_plate_filter"], "hflip" if mirror else "null")
             self.assertEqual(row["music"], "~/Music/Wayne Cooking/Sunday Kitchen.mp3")
             self.assertEqual(row["dynamic_watermark_tool"], "Watermark Remover")
-            expected = ("Today, Wayne challenged me to" if voice == "sherry"
-                        else "Today, Sherry challenged me to")
+            expected = ("Wayne challenged me to" if voice == "sherry"
+                        else "Sherry challenged me to")
             self.assertEqual(row["opening_prefix"], expected)
             self.assertEqual(row["opening_subject"], "Wayne" if voice == "sherry" else "Sherry")
             self.assertIn(f"Speak as {voice.title()}", row["opening_brief"])
@@ -86,7 +86,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(episode(["--voice", "wayne", "--hands", "female"])["voice_source"], "explicit")
         with TemporaryDirectory() as temp:
             order = Path(temp) / "episode.json"
-            for invalid in (pending, dict(episode(["--hands", "male"]), opening_prefix="Today, Wayne")):
+            for invalid in (pending, dict(episode(["--hands", "male"]), opening_prefix="Wayne challenged me to")):
                 order.write_text(json.dumps(invalid))
                 with self.assertRaises(ValueError):
                     dialogue_voice(order)
@@ -103,7 +103,7 @@ class Workflow(unittest.TestCase):
                 narrator = dialogue_voice(order)
                 self.assertEqual(narrator, voice)
                 for speaker, intro in intros.items():
-                    lines = ["TODAY,", intro, "TO MAKE NOODLES",
+                    lines = [intro, "TO MAKE NOODLES",
                              "DONE AND DUSTED", "OUT OF THIS WORLD"]
                     cues = [(i, i + 1, line) for i, line in enumerate(lines)]
                     if speaker == voice:
@@ -115,25 +115,42 @@ class Workflow(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dialogue_voice(order)
 
+    def test_reject_today_for_both_narrators(self):
+        for voice, partner in (("sherry", "Wayne"), ("wayne", "Sherry")):
+            with self.subTest(voice=voice), TemporaryDirectory() as temp:
+                row = episode(["--voice", voice])
+                self.assertNotIn("today", row["opening_brief"].lower())
+                row["opening_prefix"] = f"Today, {partner} challenged me to"
+                order = Path(temp) / "episode.json"
+                order.write_text(json.dumps(row))
+                with self.assertRaises(ValueError):
+                    dialogue_voice(order)
+                self.assertEqual(dialogue_voice(order, legacy=True), voice)
+                for lead in ("TODAY,", "TODAY"):
+                    lines = [lead, f"{partner} challenged me to make bao",
+                             "DONE AND DUSTED", "OUT OF THIS WORLD"]
+                    with self.assertRaises(ValueError):
+                        check_dialogue([(i, i + 1, text) for i, text in enumerate(lines)], voice)
+
     def test_fixed_dialogue(self):
         ending = ["DONE AND DUSTED", "OUT OF THIS WORLD"]
         def check(lines):
             return check_dialogue([(i, i + 1, line) for i, line in enumerate(lines)], "sherry")
 
-        for intro in [["TODAY, WAYNE CHALLENGED ME TO MAKE TOFU"],
-                      ["TODAY,", "WAYNE CHALLENGED ME", "TO MAKE NOODLES"],
-                      ["TODAY,\nWAYNE CHALLENGED ME TO MAKE BAO"]]:
+        for intro in [["WAYNE CHALLENGED ME TO MAKE TOFU"],
+                      ["WAYNE", "CHALLENGED ME", "TO MAKE NOODLES"],
+                      ["WAYNE\nCHALLENGED ME TO MAKE BAO"]]:
             self.assertEqual(check(intro + ending)["ending"], ending)
-        for intro in ["TODAY, WAYNE ASKED ME TO MAKE BAO", "TODAY, SHERRY CHALLENGED ME TO MAKE BAO",
-                      "TODAY, WAYNE CHALLENGED ME TO MAKE BAO. WAYNE LOVES THESE",
-                      "TODAY, WAYNE CHALLENGED ME TO", "HEY, TODAY, WAYNE ASKED ME", "WAYNE AND I ARE MAKING TOFU",
-                      "TODAY, WAYNE AND I ARE MAKING BAO", "TODAY, WAYNETTE ASKED ME"]:
+        for intro in ["WAYNE ASKED ME TO MAKE BAO", "SHERRY CHALLENGED ME TO MAKE BAO",
+                      "WAYNE CHALLENGED ME TO MAKE BAO. WAYNE LOVES THESE",
+                      "WAYNE CHALLENGED ME TO", "HEY, WAYNE ASKED ME", "WAYNE AND I ARE MAKING TOFU",
+                      "WAYNE AND I ARE MAKING BAO", "WAYNETTE ASKED ME"]:
             with self.assertRaises(ValueError):
                 check([intro] + ending)
         for tail in [ending[::-1], ending[:1], [" ".join(ending)], ending + ["ENJOY"],
                      ["DONE AND DUSTED", "OUT OF THIS WORLD ENJOY"]]:
             with self.assertRaises(ValueError):
-                check(["TODAY, WAYNE CHALLENGED ME TO MAKE TOFU"] + tail)
+                check(["WAYNE CHALLENGED ME TO MAKE TOFU"] + tail)
 
     def test_music_overrides(self):
         self.assertIsNone(episode(["--no-music"])["music"])
@@ -264,7 +281,7 @@ class Workflow(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     copy_txt(path, voice=opposite)
         with self.assertRaises(ValueError):
-            check_dialogue([(0, 1, "TODAY, I CHALLENGED SHERRY TO MAKE BAO"),
+            check_dialogue([(0, 1, "I CHALLENGED SHERRY TO MAKE BAO"),
                             (1, 2, "DONE AND DUSTED"), (2, 3, "OUT OF THIS WORLD")], "wayne")
 
     def test_preserve_original_copy(self):
