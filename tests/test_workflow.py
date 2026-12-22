@@ -35,6 +35,13 @@ class Workflow(unittest.TestCase):
                           row["description_brief"])
             self.assertEqual(row["ending"], ["Done and dusted.", "Out of this world!"])
 
+    def test_shot_review_applies_to_both_narrators(self):
+        for options in ([], ["--voice", "wayne"], ["--voice", "sherry", "--mirror"]):
+            review = episode(options)["shot_review"]
+            self.assertIn("entire shots showing faces", review)
+            self.assertIn("all advertising shots", review)
+            self.assertIn("rough cut and final MP4", review)
+
     def test_serving_shot_opens_every_cut(self):
         for options in ([], ["--voice", "wayne"], ["--voice", "sherry", "--mirror"],
                         ["--hands", "male"], ["--hands", "female"], ["--hands", "unclear"]):

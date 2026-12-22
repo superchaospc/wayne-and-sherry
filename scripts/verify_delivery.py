@@ -1,6 +1,7 @@
 """Check a delivery directory against its subtitle timeline and SHA-256 manifest."""
 
 import argparse
+from datetime import datetime
 from fractions import Fraction
 import hashlib
 import json
@@ -10,8 +11,10 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
-from continuous_subtitles import ass_events, parse_time
+from continuous_subtitles import ass_events, file_digest, parse_time
 from episode import CHALLENGER, ENDING, opening_prefix
+from mix_episode import check_mix
+from prepare_music import MASTER
 
 
 def probe(path):
@@ -39,6 +42,8 @@ def decode(path):
 def inspect_video(path):
     info = probe(path)
     v, a = stream(info, "video"), stream(info, "audio")
+    if sum(s["codec_type"] == "audio" for s in info["streams"]) != 1:
+        raise ValueError("Expected exactly one mixed audio stream")
     if path.suffix.lower() != ".mp4" or "mp4" not in info["format"]["format_name"].split(","):
         raise ValueError("Expected an MP4 container")
     if not a or (v.get("width"), v.get("height"), v.get("sample_aspect_ratio")) != (1080, 1920, "1:1"):
@@ -199,10 +204,33 @@ def choose(folder, supplied, preferred, matches):
     return matches[0]
 
 
+def check_pixels(video, ass, path):
+    report = json.loads(path.read_text(encoding="utf-8"))
+    if (report.get("pass") is not True or report.get("video_sha256") != file_digest(video)
+            or report.get("ass_sha256") != file_digest(ass)
+            or report["total_frames"] <= 0 or report["total_frames"] != report["covered_frames"]):
+        raise ValueError("Re-run continuous_subtitles.py verify on this MP4 and ASS")
+    if ass_events(ass, ingredients=True) and not report.get("ingredients", {}).get("pass"):
+        raise ValueError("Missing dual-zone ingredient pixel review")
+    return {"verified_frames": report["total_frames"]}
+
+
+def delivery_video(folder, supplied=None):
+    expected = folder / (folder.name + ".mp4")
+    candidates = [p for p in folder.iterdir() if p.suffix.lower() == ".mp4" and not p.name.startswith(".")]
+    if (not re.fullmatch(r"(?=.*[\u3400-\u9fff]).+[0-9]{8}", folder.name)
+            or (supplied and supplied != expected.name) or candidates != [expected]):
+        raise ValueError("Use <中文菜名YYYYMMDD>/<中文菜名YYYYMMDD>.mp4 with exactly one film")
+    datetime.strptime(folder.name[-8:], "%Y%m%d")
+    return expected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Delivery directory; overrides below are relative to it")
-    parser.add_argument("--video", help="Default final.mp4 or the sole MP4")
+    parser.add_argument("--video", help="Must match the dish and date on the folder")
+    parser.add_argument("--mix-report", type=Path, help="Work copy of mix-review.json from mix_episode.py")
+    parser.add_argument("--pixel-report", type=Path, help="Work copy of pixels.json from continuous_subtitles.py verify")
     parser.add_argument("--ass", default="en_subtitles.ass")
     parser.add_argument("--srt", default="en_subtitles.srt")
     parser.add_argument("--poster-3x4", help="JPEG; auto-detected by 3x4 or 3-4 in its name")
@@ -224,7 +252,7 @@ def main():
     def check(name, operation):
         try:
             report[name] = {"pass": True, "details": operation()}
-        except (ValueError, RuntimeError, OSError, IndexError, KeyError, subprocess.SubprocessError) as exc:
+        except (TypeError, ValueError, RuntimeError, OSError, IndexError, KeyError, subprocess.SubprocessError) as exc:
             report[name] = {"pass": False, "error": str(exc)}
 
     required = [folder / args.ass, folder / args.srt]
@@ -232,7 +260,7 @@ def main():
 
     def video_check():
         nonlocal seconds
-        path = choose(folder, args.video, "final.mp4", list(folder.glob("*.mp4")))
+        path = delivery_video(folder, args.video)
         required.append(path)
         v, a = inspect_video(path)
         seconds = duration(v)
@@ -252,9 +280,17 @@ def main():
         return details
 
     check("subtitles", caption_check)
+    check("burned_subtitles", lambda: check_pixels(delivery_video(folder, args.video), required[0],
+                                                   args.pixel_report or folder.parent / "pixels.json"))
     order = args.episode
     if not order and not args.voice and (folder.parent / "episode.json").is_file():
         order = folder.parent / "episode.json"
+    def audio_check():
+        music = json.loads(order.read_text(encoding="utf-8"))["music"] if order else MASTER
+        receipt = args.mix_report or folder.parent / "mix-review.json"
+        return check_mix(delivery_video(folder, args.video), receipt, music)
+
+    check("approved_mix", audio_check)
     if not args.legacy_dialogue:
         check("dialogue", lambda: check_dialogue(
             read_srt(required[1]), dialogue_voice(order, args.voice)))

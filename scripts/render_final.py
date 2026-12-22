@@ -11,6 +11,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 from verify_delivery import duration, inspect_video, probe, stream
+from continuous_subtitles import check_layout
 
 
 def frame_count(path, track):
@@ -24,6 +25,7 @@ def frame_count(path, track):
 def render(args):
     plate, ass, logo, output = [p.resolve() for p in (args.clean, args.ass, args.watermark, args.output)]
     audio = args.audio.resolve() if args.audio else plate
+    check_layout(ass)
     if output in (plate, ass, logo, audio) or output.suffix.lower() != ".mp4":
         raise ValueError("Choose a separate MP4 output")
     source = stream(probe(plate), "video")

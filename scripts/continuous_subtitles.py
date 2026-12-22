@@ -5,6 +5,7 @@ from bisect import bisect_left, bisect_right
 from contextlib import ExitStack, contextmanager
 from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
 from fractions import Fraction
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -74,8 +75,8 @@ def ingredient_events(data, duration):
     if not 0 < fps <= 100:
         raise ValueError("ASS centiseconds require 0 < fps <= 100")
     x = number(data.get("ingredient_x", 60), "ingredient_x")
-    if not 0 < x < 540:
-        raise ValueError("ingredient_x must be in the left half")
+    if x != 60:
+        raise ValueError("Use the dual-zone left anchor ingredient_x=60")
     result = []
     previous = 0
     for row in groups:
@@ -145,8 +146,8 @@ def build(args):
     size = number(data.get("fontsize", 54 if groups else 70), "fontsize")
     cx = number(data.get("cx", 540), "cx")
     cy = number(data.get("cy", 1388 if groups else 423), "cy")
-    if groups and cy < 960:
-        raise ValueError("Keep narration below the ingredient list in dual-zone clips")
+    if groups and (cx, cy) != (540, 1388):
+        raise ValueError("Use the dual-zone narration anchor (540,1388)")
     if not size or cx >= 1080 or cy >= 1920:
         raise ValueError("Use a positive fontsize and an anchor inside 1080x1920")
     position = rf"{{\an5\pos({cx:f},{cy:f})\blur0.35}}"
@@ -181,7 +182,32 @@ def parse_time(value, srt=False):
     return (3600 * h + 60 * m + s) * 1000 + fraction * (1 if srt else 10)
 
 
+def check_layout(path):
+    """Check the actual ASS even when it was edited after build or a custom band was supplied."""
+    rows = [s.split(",", 9) for s in path.read_text(encoding="utf-8-sig").splitlines()
+            if s.startswith("Dialogue:")]
+    if not rows or any(len(row) != 10 for row in rows):
+        raise ValueError("Missing or malformed ASS Dialogue")
+    dual = any(row[3].strip() == "Ingredients" for row in rows)
+    if not dual:
+        return
+    for row in rows:
+        group = row[3].strip() == "Ingredients"
+        anchor = re.fullmatch(r"\{\\an([45])\\pos\((\d+(?:\.\d+)?),(\d+(?:\.\d+)?)\)"
+                              r"(?:\\blur[\d.]+)?\}[^{}]+", row[9])
+        if not anchor:
+            raise ValueError("Rebuild dual-zone ASS from cues without manual overrides")
+        align, x, y = int(anchor[1]), Decimal(anchor[2]), Decimal(anchor[3])
+        if group:
+            if row[0].strip() != "Dialogue: 1" or (align, x) != (4, 60) or not 0 < y < 960:
+                raise ValueError("Expected upper-left ingredients at x=60")
+        elif (row[0].strip() != "Dialogue: 0" or row[3].strip() != "Default"
+              or (align, x, y) != (5, 540, 1388)):
+            raise ValueError("Expected lower narration at (540,1388)")
+
+
 def ass_events(path, ingredients=None):
+    check_layout(path)
     events = []
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         if not line.startswith("Dialogue:"):
@@ -235,6 +261,14 @@ def decoder(path, filters, cwd):
                 proc.kill()
 
 
+def file_digest(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def verify(args, report):
     times, dimensions = frame_times(args.final)
     clean_times, _ = frame_times(args.clean)
@@ -245,6 +279,9 @@ def verify(args, report):
     band = args.band or ((0, 1250, 1079, 1530) if groups else (1, 282, 1078, 559))
     if groups:
         upper = args.ingredients_band
+        if not (band[0] <= 540 <= band[2] and 960 <= band[1] <= 1388 <= band[3]
+                and upper[0] <= 60 <= upper[2] and upper[3] < 960):
+            raise ValueError("Review bands must contain the correct dual-zone anchors")
         if upper[3] >= band[1]:
             raise ValueError("Use separate pixel bands for ingredients and narration")
         if any(a[1] > b[0] for a, b in zip(groups, groups[1:])):
@@ -255,6 +292,8 @@ def verify(args, report):
         report["ingredients"] = track
         check_band(args, track, times, groups, upper, sparse=True)
         report["pass"] = report["pass"] and track["pass"]
+    if report["pass"]:
+        report.update(video_sha256=file_digest(args.final), ass_sha256=file_digest(args.ass))
 
 
 def check_band(args, report, times, events, band, sparse=False):
@@ -324,7 +363,7 @@ def main():
         check.add_argument(name, type=Path)
     check.add_argument("--band", type=int, nargs=4, metavar=("X0", "Y0", "X1", "Y1"),
                        help="Narration band in inclusive final-frame coordinates")
-    check.add_argument("--ingredients-band", type=int, nargs=4, default=(0, 0, 650, 959),
+    check.add_argument("--ingredients-band", type=int, nargs=4, default=(0, 0, 1079, 959),
                        help="Upper-left list band, inclusive X0 Y0 X1 Y1")
     args = parser.parse_args()
     if args.command == "build":

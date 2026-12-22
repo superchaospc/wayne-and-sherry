@@ -75,7 +75,20 @@ def episode(options=None):
         "voice": voice,
         "voice_source": reason,
         "music": args.music,
+        "delivery_checks": [
+            "Use the Chinese dish name and YYYYMMDD for both the folder and MP4 stem.",
+            "Dual-zone ASS: narration (540,1388), ingredients left at x=60. Never patch generated ASS.",
+            "Check gaps on clean narration. Recut or rewrite any pause over one second.",
+            "Use mix_episode.py. Solo each kitchen cue. Exclude source music, singing and dialogue.",
+            "Verify the final MP4 against the mix receipt before copying it to either drive.",
+        ],
         "hard_subtitle_provider": "HitPaw",
+        "shot_review": (
+            "Remove entire shots showing faces, heads or presenters. Remove all advertising "
+            "shots, product pitches and promotional calls to action. Keep hands-only cooking. "
+            "Scan every frame of the rough cut and final MP4 for faces. Review every shot "
+            "for promotions and inspect both sides of each cut. Record exclusions and results."
+        ),
         "revision_brief": (
             "Keep the latest delivery for this episode. Verify the complete replacement and "
             "its SHA-256 manifest on every delivery drive before removing superseded files. "

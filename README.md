@@ -50,6 +50,10 @@ Sherry 的旁白和字幕只在开场提一次 Wayne。`Title and Description.tx
 
 动态水印一律使用 **HitPaw Watermark Remover**，包括会移动的半透明文字和账号名。去硬字幕只用 HitPaw。普通文字、描边或阴影优先用 Text Remover，有底条时优先用 Watermark Remover。
 
+## 成片验收
+
+正式目录和 MP4 主文件名都用中文菜名加 YYYYMMDD。双区口播在 (540,1388)，配料在左上 x=60。按独立录音检查每处旁白停顿。单听并只保留没有原歌、音乐和人声的动作声，禁止整条导入分离出的伴奏。用 `mix_episode.py` 生成混音和回执，按[制作与验收](references/production.md)逐帧核对字幕、复听并验证最终音轨。
+
 ## 返修交付
 
 同一集默认只保留最新交付版。先在工作区备齐完整新版，验收后同步到交付盘并逐文件核对 SHA-256。确认各盘一致，再清理本次被替代的旧版交付文件。保留原片、工程以及用户明确要求并存的版本。详见[新版替换旧版](references/production.md#新版替换旧版)。
@@ -87,7 +91,7 @@ python scripts/episode.py --voice wayne --mirror
 - [SKILL.md](SKILL.md) 给出创作规则及两种旁白的开场方式。
 - [制作与验收](references/production.md) 包含逐帧区域地图、HitPaw 回贴、字幕 JSON、渲染和文件验收命令。追踪、蒙版、配音及听审需要结合每集真实素材完成。
 - `scripts/covers.py` 使用直立 Anton 排版，输出两张实拍封面和可选裁切预览。两版第一行均为 `WAYNE & SHERRY`，第二行均为 `CHINESE COOKING CHALLENGE`。视频底部署名为 `Wayne & Sherry Chinese Cooking Challenge`，使用 31 像素 Caveat Brush，白色、50% 不透明度，单行居中。
-- `scripts/verify_delivery.py` 用 `--episode work/episode.json` 按工单核对挑战开场和固定结尾，同时检查成片解码、音画时长、字幕、封面、双人文案及 SHA-256 清单。
+- `scripts/verify_delivery.py` 用 `--episode work/episode.json --mix-report work/mix-01/mix-review.json --pixel-report work/pixels.json` 按工单核对挑战开场和固定结尾，同时检查成片解码、音画时长、字幕、封面、双人文案及 SHA-256 清单。
 
 ## 许可
 

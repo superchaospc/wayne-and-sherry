@@ -6,7 +6,20 @@
 
 1. 先运行 `mkdir -p work`。确认来源作品号、源 SHA-256、入出帧、有效时长、帧率、色彩矩阵、各层文字位置及当集指定项。需要配音时按下节建立工单，随选定技能交给执行机。
 2. 有双机设置时，优先通过 Mac mini 上的 Codex 在 Mini 本机操作 HitPaw。不要在 MacBook 打开屏幕共享。先核查原片、Mini 上的现有作业和回执，防止并发重复提交。不得把用户的本机授权、密钥、音色 ID 或设备标识写入版本库。
-3. 实测源时间戳。不要用假定帧率给变帧率片强制编号。下面的区域脚本仅用于已锁定、逐帧对齐的 CFR、8 位 YUV420P 底片。保留有效动作和真实厨房声，避免把片头静帧误判为第一段动作。审片记录任何剪点。
+3. 实测源时间戳。不要用假定帧率给变帧率片强制编号。下面的区域脚本仅用于已锁定、逐帧对齐的 CFR、8 位 YUV420P 底片。保留有效动作和单听确认干净的真实厨房声，避免把片头静帧误判为第一段动作。审片记录任何剪点。
+
+## 逐镜删减与复查
+
+1. 原片先按镜头看画面和原声、原字幕，记录零起点帧号或时间码。整段删掉人脸、露头、人物主体入镜、正面讲解、试吃或举物挡脸的镜头，留意转场、边角、倒影及一闪而过的插帧。保留只看到手、前臂或少量围裙的正常操作。
+2. 独立检查广告。删除商品特写展示、手持包装推介、品牌植入、购物链接或二维码、价格促销、求关注点赞等推广段及相应话术。实际倒料中包装自然入镜、没有推销的操作保留，不裁切、不放大、不用遮挡代替删镜头。旁白、字幕、封面、简介同步去掉推销内容。
+3. 在提交 HitPaw、合成旁白前，先逐镜看粗剪并检查每个剪点两侧，确认整道成品先入画，实操和收尾完整。返修复用干净底片时同步剪现场声，重新排旁白、音乐和字幕。检查转场及片尾，防止把原先删掉的人物、广告作为预告重新插入。
+4. 粗剪和最终 MP4 分别逐帧扫描人脸，并逐镜看画面、核对转写与字幕。macOS 可用下列命令，替换输入文件和输出名执行两次。核对解码帧数和扫描帧数一致，人工复核每个标记及切点相邻帧。检测无标记仍须查看人物主体和广告。验收报告列明删去的时间段、复核结果和实际片长。漏掉任何一段都要修正后复验。
+
+```bash
+set -eo pipefail
+swiftc -O scripts/scan_faces.swift -o work/scan_faces
+ffmpeg -nostdin -v error -xerror -i work/locked.mp4 -map 0:v:0 -vf 'scale=270:480:flags=area,format=gray' -fps_mode passthrough -f rawvideo - | work/scan_faces > work/rough-faces.txt
+```
 
 ## 开场选镜与验收
 
@@ -75,7 +88,7 @@ decode work/locked.mp4 | python scripts/regions.py work/map.jsonl --restore work
 
 本技能的所有新菜谱都用 **Sunday Kitchen**。无论选 Sherry 或 Wayne，工单的 `music` 默认指向 `~/Music/Wayne Cooking/Sunday Kitchen.mp3`。只有用户指定换曲或无配乐时才给工单加 `--music "路径"` 或 `--no-music`，此时跳过下方默认脚本。返修旧集只改指定范围。
 
-从锁片读取实际时长。以下命令使用本机已有母带，不联网。脚本核对 SHA-256，保持 108 BPM 原速。短片截取并淡出，长片按两小节或四小节乐句扩展主体，接点做 57 毫秒交叉淡化，避免循环尾部余音。按实际片长，输出 48 kHz 立体声浮点 WAV。母带缺失或校验失败时优先取回另一台制作机的同一文件，不改用其他系列音乐或重新生成。
+从锁片读取实际时长。下方单轨命令仅用于试听。正式混音会自动从同一母带制备一次，不把试听轨再次叠入。脚本核对 SHA-256，保持 108 BPM 原速。短片截取并淡出，长片按两小节或四小节乐句扩展主体，接点做 57 毫秒交叉淡化，避免循环尾部余音。按实际片长，输出 48 kHz 立体声浮点 WAV。母带缺失或校验失败时优先取回另一台制作机的同一文件，不改用其他系列音乐或重新生成。
 
 ```bash
 seconds=$(ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0 work/locked.mp4)
@@ -83,6 +96,23 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 ```
 
 输出是降低 16.6 dB 的独立音乐轨。按旁白和厨房声调整相对音量，轻声配料、酥脆声和结尾两句话要清楚。长片复听乐句衔接处和片尾，报告里记录曲名和任何当集改动。
+
+## 混音和旁白间隔
+
+1. 在 `work/narration-plan.json` 写入各条原速独立录音的实际落点，例如 `[{"id":"01","start":0,"file":"tts/01.mp3"},{"id":"02","start":2.85,"file":"tts/02.mp3"}]`。正式工单含完整开场、步骤和两条独立结尾。只放干净的说话声。检查每条首尾、旁白内部及转场是否有长停顿。平均约半秒作参考，保留自然换气。按波形量上一段末音到下一段起音，超过 1 秒逐项修正。先移动整句，删重复动作，必要时补符合实拍的短句。不要掐词、加速，或用延长字幕掩盖静音。修改后重测片长并同步剪辑、旁白、配料、字幕和音乐。工单和时间线必须是同一版。
+2. 先听原片、单独的分离结果及每个拟保留的动作声，覆盖剪点两侧。分离人声不会自动去配乐。禁止把 Instrumental、no_vocals 或改名的整条原声带入。听到旋律、节拍、歌声、说话声或明显失真，放弃污染片段。保留干净同期声，缺失处仅按接触物、力度、时机补合适的拟音。无法分干净可只留旁白和指定配乐。禁止用转写无中文、低音量或响度合格代替单听。
+3. 对每条实际使用的干净动作声，单独截取并听完整条。在 `work/effects.json` 记数组，每项如 `{"file":"fx/pour.wav","start":12.4,"action":"水倒入碗中","solo_clean":true,"sha256":"实际文件的64位SHA256","gain":0.45}`。文件相对清单路径。只有实际听过且确认干净才标 true。禁止把有音乐的轨道拆成多段来通过。删掉已污染或不合动作的音效。没有干净音效时省略 --effects，并在报告写明原因。
+4. 运行下列命令。工作区为每一版新建混音目录。脚本从独立录音重建纯旁白，测量全部段间停顿，超限直接报出时间码。仅从工单添加一次音乐。指定其他音乐时准备足够长的单曲，无配乐时使用工单的 --no-music。回执与录音、试听文件留在工作区。额外诊断可运行 `python scripts/narration_gaps.py work/voice.wav work/narration-plan.json`，此处 voice.wav 必须是全长纯旁白。
+
+```bash
+set -euo pipefail
+seconds=$(ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0 work/plate.mp4)
+mixdir=work/mix-01
+# 有审核过的现场声时在下一行末尾加 --effects work/effects.json
+python scripts/mix_episode.py work "$seconds" "$mixdir"
+```
+
+5. 单听混音，再连画面听最终 MP4 全片，特别是开头、中段、结尾和每个转场，查节奏跳变、第二首曲子和残声。记录旁白段数、平均及最大间隔、可用和弃用的动作声、唯一曲名和实际复听结果。成片只映射已核准的 AAC。验收脚本比较成片与本次混音的音频包 SHA-256，不能代替人耳判断素材是否干净。只改封面或文案等旧片局部返修时保留原音轨，缺历史回执不得伪造，按原版与返修版音轨逐字节一致性单独记录局部验收范围。
 
 ## 独白和字幕
 
@@ -96,9 +126,9 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 
 写稿时对照工单的 `voice`、`opening_prefix` 和 `ending`。换声时先更新工单，核对首句人名以及后续的 he / she、his / her，重新配音后同步字幕和 TXT 简介。第一句可按自然停顿拆成多条字幕。最后两段分别独立录制 **Done and dusted.** 和 **Out of this world!**，字幕各占一条，第二句持续到最后一帧。合成前核对台词，交付前从 MP4 复听首句和最后两句，确认没有额外口播。验收用 `--episode work/episode.json` 从工单读取配音人，检查挑战开场和最后两句是否正确。省略工单参数时读取交付文件夹上一级的 `episode.json`。单独验收无工单的成片时按已选配音传 `--voice wayne` 或 `--voice sherry`。仅限旧集保留原台词的局部返修，才使用 `verify_delivery.py` 的 `--legacy-dialogue` 跳过这项检查。仅当原 TXT 也要原样保留时，加 `--legacy-copy` 跳过简介的挑战措辞检查。
 
-使用当前机器的私有音色映射和授权。按每个独立时间段合成原速音频，缓存键包括音色、模型、原文和设置，禁止把整段相接的读音硬切。对照实测波形和发音时间戳安排气口，时长紧先精简词句。原片无人声处保留原声，有人声处只处理人声，再叠加旁白和低音量配乐。根据实物接触时刻补足缺失的声响，原声清楚处不重复。把最终混音预编码为与画面等长的 AAC。
+使用当前机器的私有音色映射和授权。按每个独立时间段合成原速音频，缓存键包括音色、模型、原文和设置，禁止把整段相接的读音硬切。对照实测波形和发音时间戳安排气口，时长紧先精简词句。即使没有说话声，也先查原片配乐。只用单听确认干净的声音。根据实物接触时刻补足缺失的声响，原声清楚处不重复。把最终混音预编码为与画面等长的 AAC。
 
-在 work/cues.json 写入实际起音秒数，第一条从零开始，最后一条延续至尾帧。下面的精简示例演示 Sherry 版开场和共用收尾，正式制作时补齐中间步骤。中心位置每集实测，水平镜像后按最终位置计算 x，字幕本身正读。
+在 work/cues.json 写入实际起音秒数，第一条从零开始，最后一条延续至尾帧。下面的精简示例演示 Sherry 版开场和共用收尾，正式制作时补齐中间步骤。以下单区示例的中心位置每集实测，水平镜像后按最终位置计算 x，字幕本身正读。
 
 ```json
 {"video_duration":8,"cx":540,"cy":423,"fontsize":70,"cues":[
@@ -110,18 +140,22 @@ python scripts/prepare_music.py "$seconds" work/music.wav
 ]}
 ```
 
-若左上另有配料表，设置 fps、ingredient_x、下方口播 cy 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名使用 `Wayne & Sherry Chinese Cooking Challenge`，不加竖线。两种比例海报第一行均为 `WAYNE & SHERRY`，第二行均为 `CHINESE COOKING CHALLENGE`，保留两侧细线。新片使用当前技能目录下的 `assets/wayne-and-sherry.png`。核对工单中的 `watermark_text` 与成片底部文字，确认 Chinese 清晰完整，且没有重复署名。若需重建，运行 `python scripts/make_watermark.py` 重新生成。脚本在 2 倍分辨率使用 62 像素，成片为 31 像素，维持原生尺寸。白色、50% 不透明度，单行居中，文字约占画宽 43%，默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。
+若左上另有配料表，优先采用双区模板。口播固定下方居中 (540,1388)，配料固定左上左对齐 x=60。不要沿用单区 cy。可省略 cx、cy、ingredient_x 让脚本自动选用双区默认值，设置 fps 和 ingredients 数组，每项写 start_frame、end_frame（不含结束帧）、cy、lines。另交付 ingredients.srt。底部署名使用 `Wayne & Sherry Chinese Cooking Challenge`，不加竖线。两种比例海报第一行均为 `WAYNE & SHERRY`，第二行均为 `CHINESE COOKING CHALLENGE`，保留两侧细线。新片使用当前技能目录下的 `assets/wayne-and-sherry.png`。核对工单中的 `watermark_text` 与成片底部文字，确认 Chinese 清晰完整，且没有重复署名。若需重建，运行 `python scripts/make_watermark.py` 重新生成。脚本在 2 倍分辨率使用 62 像素，成片为 31 像素，维持原生尺寸。白色、50% 不透明度，单行居中，文字约占画宽 43%，默认中心 y=1755，必要时用 --watermark-y 调整其上边缘。
 
 ```bash
-mkdir -p work/final
-python scripts/continuous_subtitles.py build work/cues.json --out-dir work/final
-python scripts/render_final.py work/plate.mp4 work/final/en_subtitles.ass assets/wayne-and-sherry.png work/final/final.mp4 --audio work/mix.m4a
-python scripts/continuous_subtitles.py verify work/plate.mp4 work/final/final.mp4 work/final/en_subtitles.ass --band 1 282 1078 559
+# 替换为本集中文菜名与交付日期，目录与视频同名
+name=葱油饼20261222
+out="work/$name"
+film="$out/$name.mp4"
+mkdir -p "$out"
+python scripts/continuous_subtitles.py build work/cues.json --out-dir "$out"
+python scripts/render_final.py work/plate.mp4 "$out/en_subtitles.ass" assets/wayne-and-sherry.png "$film" --audio "$mixdir/mix.m4a"
+python scripts/continuous_subtitles.py verify work/plate.mp4 "$film" "$out/en_subtitles.ass" > work/pixels.json
 python scripts/covers.py work/still.png work/art --preview
-cp work/art/Cover-3x4.jpg work/art/Cover-9x16.jpg work/final/
+cp work/art/Cover-3x4.jpg work/art/Cover-9x16.jpg "$out/"
 ```
 
-按本集文字包围框调整 --band。用全片转写检查残声，再从最终 MP4 逐句复听首末词和两侧停顿，与独立录音核对。检查中英文位置、字幕切换、无空帧、无重叠、无文字截断。检查封面 3:4 上下各裁 48 像素和 9:16 的 2:3 居中裁切。预览图不放进交付包。
+单区按实测字框调整 --band。双区默认核查上下两区，按实测字框保证完整覆盖。脚本报错要回到 cues.json 修正并重新生成。禁止手改 ASS 或把检查区移到错误位置。对照原片、实际 ASS 和成片抽帧，再核查全帧检查结果。像素报告绑定实际 MP4 和 ASS 校验值，导出或替换后必须重跑。用全片转写检查残声，再从最终 MP4 逐句复听首末词和两侧停顿，与独立录音核对。检查中英文位置、字幕切换、无空帧、无重叠、无文字截断。检查封面 3:4 上下各裁 48 像素和 9:16 的 2:3 居中裁切。预览图不放进交付包。
 
 ## 双关的编写与验收
 
@@ -155,11 +189,11 @@ cp work/art/Cover-3x4.jpg work/art/Cover-9x16.jpg work/final/
 
 验收脚本按工单或指定配音人核对正文中的挑战方向。交付前人工对照开场、做法、成品、英文字幕和 TXT，确认同一道菜、同一个挑战，结果有实拍依据。
 
-加入验收报告，记录关键剪点、音色、方向、修复记录、实际费用、帧数、音画时长和需说明的瑕疵。目录仅放定稿文件。按当地交付约定命名 MP4，若用户要求多个版本并存，分别验收。
+加入验收报告，记录关键剪点、音色、方向、修复记录、实际费用、帧数、音画时长和需说明的瑕疵。目录仅放定稿文件。中文菜名紧接 YYYYMMDD，目录与 MP4 主文件名完全一致，不交付 final.mp4。多版并存时分别验收。
 
 ```bash
-(cd work/final && shasum -a 256 ./*.mp4 ./*.jpg ./*.srt ./*.ass "Title and Description.txt" 验收报告.txt > SHA256SUMS.txt)
-python scripts/verify_delivery.py work/final --episode work/episode.json --json work/report.json
+(cd "$out" && shasum -a 256 ./*.mp4 ./*.jpg ./*.srt ./*.ass "Title and Description.txt" 验收报告.txt > SHA256SUMS.txt)
+python scripts/verify_delivery.py "$out" --episode work/episode.json --mix-report "$mixdir/mix-review.json" --pixel-report work/pixels.json --json work/report.json
 ```
 
 双机工作流按两台设备本地配置确认移动盘真实挂载与卷标识，分别复制同一份定稿目录。逐盘执行 `shasum -a 256 -c SHA256SUMS.txt` 并比对清单本身。若缺盘，如实标明待同步的设备，不回落到系统盘。交付时给出路径与验收结果。
